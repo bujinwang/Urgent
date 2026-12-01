@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import db, { get, all } from '../db'
 import { success, error, UserProfile, Stats } from '../types'
-import { optionalAuth, authMiddleware } from '../middleware/auth'
+import { optionalAuth, authMiddleware, identityOf } from '../middleware/auth'
 import type { AuthPayload } from '../middleware/auth'
 import type { UserRow, StatRow, OrgRoleRow, TrainingRecordRow } from '../types/rows'
 
@@ -46,10 +46,16 @@ userRouter.get('/stats', (_req, res) => {
   }
 })
 
-// GET /api/user/org-roles?userId=xxx — check if user is org admin/manager
-userRouter.get('/org-roles', (req, res) => {
+/**
+ * GET /api/user/org-roles — 调用者本人在哪些机构任 admin / manager。
+ *
+ * ★ 安全收敛：此前**匿名**且身份取 `?userId=` ⇒ 任何人可枚举他人管辖的机构。
+ * 现改为：必须登录 + 身份取自令牌（硬约束 #1）。`?userId=` 即使传入也**一律忽略**。
+ */
+userRouter.get('/org-roles', authMiddleware, (req, res) => {
   try {
-    const userId = (req.query.userId as string) || ''
+    const userId = identityOf(req)
+    if (!userId) return res.status(401).json(error('未登录'))
     const rows = all<OrgRoleRow>(`
       SELECT om.org_id, om.role, o.name as org_name, o.type as org_type
       FROM organization_members om
@@ -65,10 +71,16 @@ userRouter.get('/org-roles', (req, res) => {
   }
 })
 
-// GET /api/user/training-records?userId=xxx — training history (not certifications)
-userRouter.get('/training-records', (req, res) => {
+/**
+ * GET /api/user/training-records — 调用者本人的培训记录（不含证书）。
+ *
+ * ★ 安全收敛：此前**匿名**且身份取 `?userId=` ⇒ 任何人可读取他人培训历史。
+ * 现改为：必须登录 + 身份取自令牌（硬约束 #1）。
+ */
+userRouter.get('/training-records', authMiddleware, (req, res) => {
   try {
-    const userId = (req.query.userId as string) || ''
+    const userId = identityOf(req)
+    if (!userId) return res.status(401).json(error('未登录'))
     const rows = all<TrainingRecordRow>('SELECT * FROM training_records WHERE user_id = ? ORDER BY date DESC LIMIT 30', userId)
     res.json(success(rows.map((r: TrainingRecordRow) => ({
       id: r.id, scenario: r.scenario, date: r.date,
@@ -77,21 +89,41 @@ userRouter.get('/training-records', (req, res) => {
   } catch (e: any) { res.status(500).json(error(e.message || '服务器错误')) }
 })
 
-// PUT /api/user/interests — update volunteer interests
-userRouter.put('/interests', (req, res) => {
+/**
+ * PUT /api/user/interests — 更新**调用者本人**的志愿兴趣方向。
+ *
+ * ★ 安全收敛：此前**匿名**且身份取 `req.body.userId` ⇒ 任何人可改他人兴趣。
+ * 现改为：必须登录 + 身份取自令牌（硬约束 #1）；body 里的 `userId` 一律忽略。
+ *
+ * 兼容两种既有入参形态：`interests: string[]`（原实现）与 `volunteerType: string`
+ * （`pages/cert/interests.vue` 实际发送的形态）。两者合并去空后写入同一列。
+ */
+userRouter.put('/interests', authMiddleware, (req, res) => {
   try {
-    const { userId, interests } = req.body
-    if (!userId) return res.json(error('userId 不能为空'))
-    db.prepare('UPDATE users SET volunteer_type = ? WHERE id = ?').run((interests || []).join(','), userId)
-    res.json(success({ volunteerType: (interests || []).join(',') }, '兴趣已更新'))
+    const userId = identityOf(req)
+    if (!userId) return res.status(401).json(error('未登录'))
+    const { interests, volunteerType } = req.body || {}
+    const parts: string[] = Array.isArray(interests)
+      ? interests.map((v: unknown) => String(v))
+      : String(volunteerType || '').split(',')
+    const vt = parts.map(s => s.trim()).filter(Boolean).join(',')
+    db.prepare('UPDATE users SET volunteer_type = ? WHERE id = ?').run(vt, userId)
+    res.json(success({ volunteerType: vt }, '兴趣已更新'))
   } catch (e: any) { res.status(500).json(error(e.message || '服务器错误')) }
 })
 
-// PUT /api/user/privacy — toggle public profile
-userRouter.put('/privacy', (req, res) => {
+/**
+ * PUT /api/user/privacy — 开关**调用者本人**的公开档案。
+ *
+ * ★ 安全收敛：此前**匿名**且身份取 `req.body.userId` ⇒ 任何人可把他人档案改成公开
+ * （写操作，且 `users.is_public` 直接决定「附近的人」等功能的可见性）。
+ * 现改为：必须登录 + 身份取自令牌（硬约束 #1）。
+ */
+userRouter.put('/privacy', authMiddleware, (req, res) => {
   try {
-    const { userId, isPublic } = req.body
-    if (!userId) return res.json(error('userId 不能为空'))
+    const userId = identityOf(req)
+    if (!userId) return res.status(401).json(error('未登录'))
+    const { isPublic } = req.body || {}
     db.prepare('UPDATE users SET is_public = ? WHERE id = ?').run(isPublic ? 1 : 0, userId)
     res.json(success({ isPublic: !!isPublic }, isPublic ? '已开启公开档案' : '已关闭公开档案'))
   } catch (e: any) { res.status(500).json(error(e.message || '服务器错误')) }
@@ -122,14 +154,4 @@ userRouter.post('/points', authMiddleware, (req, res) => {
   } catch (e: any) {
     res.status(500).json(error(e.message || '服务器错误'))
   }
-})
-
-/** PUT /api/user/interests — update user interests */
-userRouter.put('/interests', (req, res) => {
-  try {
-    const { userId, volunteerType } = req.body
-    if (!userId) return res.json(error('userId 不能为空'))
-    db.prepare('UPDATE users SET volunteer_type = ? WHERE id = ?').run(volunteerType || 'medical', userId)
-    res.json(success(null, '兴趣已更新'))
-  } catch (e: any) { res.status(500).json(error(e.message)) }
 })

@@ -66,4 +66,21 @@ describe('User Store（真实接口）', () => {
     expect(store.profile).toBeDefined()
     expect(store.profile.id).toBe('')
   })
+
+  /**
+   * ★ 安全收敛接线守卫：`/user/org-roles` 现要求登录、身份由服务端从令牌派生
+   * ⇒ 前端**不得**再拼接 `?userId=`（该参数已不被采信，且会误导后来人以为身份可控）。
+   * 删掉这里对 URL 的断言、把 `fetchUserOrgRoles` 改回带 `userId` ⇒ 本用例精确变红。
+   */
+  it('loadOrgRoles 调 /user/org-roles 且不再携带 userId', async () => {
+    const orgRoles = [{ orgId: 'org_1', orgName: '机构一', orgType: 'company', role: 'admin' }]
+    vi.mocked(request).mockImplementation((options) => {
+      if (options.url === '/user/org-roles') return Promise.resolve(orgRoles)
+      return Promise.resolve([])
+    })
+    const store = useUserStore()
+    await store.loadOrgRoles()
+    expect(vi.mocked(request)).toHaveBeenCalledWith({ url: '/user/org-roles' })
+    expect(store.orgRoles).toEqual(orgRoles)
+  })
 })

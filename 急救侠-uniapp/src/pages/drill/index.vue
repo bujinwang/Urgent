@@ -93,7 +93,12 @@ const form = ref({ title:'', description:'', scenario:'cpr', date:'', location: 
 const displayDrills = computed(() => drills.value.filter(d => d.status === tab.value))
 
 async function load() { try{const r=await fetch(`${API}/events`).then(r=>r.json());drills.value=r.data||[]}catch(e){} }
-async function loadRecords() { try{const r=await fetch(`/api/user/training-records?userId=${userStore.profile.id}`).then(r=>r.json());records.value=r.data||[]}catch(e){} }
+/**
+ * ★ 安全收敛：`/user/training-records` 现要求登录（身份由服务端从令牌派生），
+ * 不再接受 `?userId=`。故改用 `requestFull`（会自动带 `Authorization`）——
+ * 裸 `fetch` 不带 token 会静默 401、`records` 恒空（"看起来正常"的假空态）。
+ */
+async function loadRecords() { const res = await requestFull<unknown[]>({ url: '/user/training-records' }); records.value = (res.data as any[]) || [] }
 // ★ P0-1：以下三个写操作端点已要求登录（authMiddleware），原先裸 fetch 不带 token ⇒ 401。
 // 身份一律由服务端从 token 派生：`userId` / `organizerId` 不再由 body 传入。
 // ★ 以下写操作改用 `requestFull` + `notifyIfFailed`：`request()` 在 403 时**不抛错**（只 warn）

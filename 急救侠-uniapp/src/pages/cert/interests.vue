@@ -17,7 +17,9 @@ const options=[{key:'medical',icon:'🩺',label:'CPR/急救'},{key:'pet',icon:'�
 const selected=ref<string[]>(['medical'])
 onMounted(()=>{const t=(s.profile as any).volunteer_type||'medical';selected.value=t.split(',').filter(Boolean)})
 function toggle(k:string){const i=selected.value.indexOf(k);if(i>=0)selected.value.splice(i,1);else selected.value.push(k)}
-async function save(){const vt=selected.value.join(',')||'medical';await put('/user/interests',{userId:s.profile.id,volunteerType:vt});(s.profile as any).volunteer_type=vt;uni.showToast({title:'已保存',icon:'success'});setTimeout(()=>uni.navigateBack(),600)}
+// ★ 安全收敛：`/user/interests` 现要求登录，身份由服务端从令牌派生 ⇒ **不再发送 `userId`**
+// （该字段此前可被伪造，用于改他人兴趣）。
+async function save(){const vt=selected.value.join(',')||'medical';await put('/user/interests',{volunteerType:vt});(s.profile as any).volunteer_type=vt;uni.showToast({title:'已保存',icon:'success'});setTimeout(()=>uni.navigateBack(),600)}
 </script>
 <style scoped>
 .header{padding:40rpx 32rpx 24rpx;background:var(--rescue-red)}.h1{font-size:40rpx;font-weight:900;color:#fff;display:block}.h2{font-size:24rpx;color:rgba(255,255,255,.7);margin-top:8rpx;display:block}

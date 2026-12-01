@@ -76,7 +76,7 @@ export const useUserStore = defineStore('user', () => {
 
   async function loadOrgRoles(): Promise<void> {
     try {
-      orgRoles.value = await fetchUserOrgRoles(profile.value.id)
+      orgRoles.value = await fetchUserOrgRoles()
     } catch {
       orgRoles.value = []
     }

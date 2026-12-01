@@ -108,7 +108,12 @@ export interface UserOrgRole {
   role: 'admin' | 'manager'
 }
 
-/** 查询用户的机构管理角色 */
-export async function fetchUserOrgRoles(userId: string): Promise<UserOrgRole[]> {
-  return request({ url: `/user/org-roles?userId=${userId}` })
+/**
+ * 查询**当前登录用户**的机构管理角色。
+ *
+ * ★ 身份由服务端从令牌派生（`authMiddleware` + `identityOf`）⇒ **不再传 `userId`**：
+ * 该端点此前接受 `?userId=` 且匿名可读，等同可枚举他人管辖的机构。
+ */
+export async function fetchUserOrgRoles(): Promise<UserOrgRole[]> {
+  return request({ url: '/user/org-roles' })
 }

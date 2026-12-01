@@ -110,6 +110,7 @@ vi.mock('@/api/user', () => ({
 
 import { setLocale } from '@/i18n'
 import { messages } from '@/locales'
+import { requestFull } from '@/api/index'
 
 const LOCALES = ['zh-CN', 'en-US'] as const
 
@@ -145,18 +146,27 @@ function lastModalArgs(): Record<string, unknown> {
   return (calls.at(-1)?.[0] ?? {}) as Record<string, unknown>
 }
 
-/** 让 drill 页的两条 `fetch`（`/events`、`/training-records`）返回夹具（`events` 可覆盖）。 */
+/**
+ * 让 drill 页的 `/events`（裸 `fetch`）与 `/training-records`（`requestFull`，带令牌）返回夹具。
+ *
+ * ⚠️ 训练记录自「安全收敛」起走 `requestFull`（端点要求登录、身份取令牌），**不再**裸 `fetch`；
+ * 这里必须一并 mock，否则默认 mock 返回 `{code:0}` 无 `data` ⇒ 记录恒为空、数量断言会红。
+ */
 function mockFetch(events?: unknown[]): void {
   ;(globalThis as unknown as { fetch: unknown }).fetch = vi.fn((url: string) => {
     const u = String(url)
-    if (u.includes('/training-records')) {
-      return Promise.resolve({ json: () => Promise.resolve({ data: drillFixtures.records() }) })
-    }
     if (u.includes('/events')) {
       return Promise.resolve({ json: () => Promise.resolve({ data: events ?? drillFixtures.events() }) })
     }
     return Promise.resolve({ json: () => Promise.resolve({ data: [] }) })
   })
+  mockOf(requestFull).mockImplementation((options: { url: string }) =>
+    Promise.resolve(
+      options.url === '/user/training-records'
+        ? { code: 0, message: 'ok', data: drillFixtures.records() }
+        : { code: 0, message: 'ok' }
+    )
+  )
 }
 
 // ── 页面驱动工具 ───────────────────────────────────────────────────────────
