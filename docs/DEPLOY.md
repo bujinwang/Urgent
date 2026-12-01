@@ -131,6 +131,7 @@ docker compose -f docker-compose.prod.yml logs --tail=50 caddy
 > ⚠️ `VITE_TMAP_KEY` 属**浏览器端** Key，必然明文出现在 H5 的 JS 产物里 —— 这是前端固有性质，
 > **唯一有效防线是 lbs.qq.com 控制台的 Referer 白名单**（填正式域名，禁通配符）。
 > 该 Secret 未配置时，`急救侠-uniapp/Dockerfile` 的 `ARG VITE_TMAP_KEY` 为空串，`isMapEnabled()` 返回 false ⇒ 走草图分支。
+> ℹ️ buildx 构建日志会打印 `SecretsUsedInArgOrEnv: Do not use ARG or ENV instructions for sensitive data (ARG "VITE_TMAP_KEY")` —— **这是预期提示，不是失败**：该 Key 是浏览器端 Key，本来就明文进 JS 产物，无需按后端密钥标准处理。
 
 建议用**专用部署密钥**（不要复用个人密钥）：
 
