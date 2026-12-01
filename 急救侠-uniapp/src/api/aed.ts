@@ -152,10 +152,15 @@ export async function fetchAedById(id: string): Promise<ApiAedDevice> {
   return request<ApiAedDevice>({ url: `/aed/${id}` })
 }
 
-/** 取用登记（先取用后留痕，兜底路径不阻断急救）。 */
+/**
+ * 取用登记（先取用后留痕，兜底路径不阻断急救）。
+ *
+ * ★ 安全收敛：端点现要求登录，**取用人身份由服务端从令牌派生** ⇒ 不再接受
+ * `userId` / `userName`（此前可伪造他人取用 AED）。
+ */
 export async function createAedPickup(
   aedId: string,
-  data: { userId: string; userName?: string; missionId?: string; notes?: string }
+  data: { missionId?: string; notes?: string } = {}
 ): Promise<{ id: string }> {
   return request({ url: `/aed/${aedId}/pickups`, method: 'POST', data: { ...data } })
 }

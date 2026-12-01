@@ -16,6 +16,29 @@ export const orgRouter = Router()
 
 const ACTIVITY_TYPES: readonly string[] = ['rescue_task', 'drill', 'training', 'aed_checkin', 'manual']
 
+/**
+ * 机构管理类端点统一守卫：**调用者必须是该机构的 admin / manager**。
+ *
+ * ★ 安全收敛（2026-12-01）：本文件此前只有 `GET /:id/service-hours` 与 `POST /:id/certificates`
+ * 带鉴权，其余 5 条写操作**匿名可打** —— 可匿名建机构并自封 admin、把人拉进/踢出任意机构、
+ * 删除任意证书。现在统一要求「已登录 ∧ 本机构 admin/manager」。
+ *
+ * @returns `true` 表示已拒绝并写好响应，调用方应立即 `return`。
+ */
+function denyUnlessOrgManager(req: Parameters<typeof authMiddleware>[0], res: Parameters<typeof authMiddleware>[1], orgId: string): boolean {
+  const callerId = identityOf(req)
+  if (!callerId) { res.status(401).json(error('未登录')); return true }
+  const membership = get<{ role: string }>(
+    'SELECT role FROM organization_members WHERE org_id = ? AND user_id = ?',
+    orgId, callerId
+  )
+  if (!membership || (membership.role !== 'admin' && membership.role !== 'manager')) {
+    res.status(403).json(error('仅本机构的机构管理员可执行此操作'))
+    return true
+  }
+  return false
+}
+
 /* ──── Organization ──── */
 
 // GET /api/org/:id — org info + dashboard
@@ -131,10 +154,14 @@ orgRouter.get('/:id/service-hours', authMiddleware, (req, res) => {
 })
 
 // POST /api/org — create organization
-orgRouter.post('/', (req, res) => {
+// ★ 安全收敛：此前匿名即可建机构并**把任意人设为 admin**（实测匿名 200 且 attacker 自封 admin）。
+// 现要求登录；`adminUserId` 不再由 body 采信 —— **创建者本人就是初始 admin**。
+orgRouter.post('/', authMiddleware, (req, res) => {
   try {
-    const { name, type, adminUserId } = req.body
-    if (!name || !adminUserId) return res.json(error('name 和 adminUserId 不能为空'))
+    const adminUserId = identityOf(req)
+    if (!adminUserId) return res.status(401).json(error('未登录'))
+    const { name, type } = req.body
+    if (!name) return res.json(error('name 不能为空'))
     const id = 'org_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)
     db.prepare('INSERT INTO organizations (id, name, type, admin_user_id) VALUES (?, ?, ?, ?)').run(id, name, type || 'company', adminUserId)
     // Auto-add admin as member
@@ -188,8 +215,11 @@ orgRouter.get('/:id/members', (req, res) => {
 })
 
 // POST /api/org/:id/members — add member
-orgRouter.post('/:id/members', (req, res) => {
+// ★ 安全收敛：此前匿名即可把任何人拉进任意机构（可自封 manager）。现仅本机构 admin/manager。
+// 注：`userId` 仍留在 body —— 那是**被加入的成员**，不是调用者身份。
+orgRouter.post('/:id/members', authMiddleware, (req, res) => {
   try {
+    if (denyUnlessOrgManager(req, res, req.params.id)) return
     const { userId, role } = req.body
     if (!userId) return res.json(error('userId 不能为空'))
     const mid = 'om_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)
@@ -201,8 +231,10 @@ orgRouter.post('/:id/members', (req, res) => {
 })
 
 // DELETE /api/org/:id/members/:userId — remove member
-orgRouter.delete('/:id/members/:userId', (req, res) => {
+// ★ 安全收敛：此前匿名即可把任何人踢出任意机构。现仅本机构 admin/manager。
+orgRouter.delete('/:id/members/:userId', authMiddleware, (req, res) => {
   try {
+    if (denyUnlessOrgManager(req, res, req.params.id)) return
     db.prepare('DELETE FROM organization_members WHERE org_id = ? AND user_id = ?').run(req.params.id, req.params.userId)
     res.json(success(null, '移除成功'))
   } catch (e: any) {
@@ -364,8 +396,13 @@ orgRouter.get('/:id/notifications', (req, res) => {
 })
 
 // PUT /api/org/:id/notifications/:nid/read — mark as read
-orgRouter.put('/:id/notifications/:nid/read', (req, res) => {
+// ★ 安全收敛：此前匿名即可把任意通知标记已读。现要求登录 + 本机构 admin/manager，
+// 且 `nid` 必须**确实属于本机构**（否则可跨机构改别人的通知）。
+orgRouter.put('/:id/notifications/:nid/read', authMiddleware, (req, res) => {
   try {
+    if (denyUnlessOrgManager(req, res, req.params.id)) return
+    const n = get<{ id: string }>('SELECT id FROM notifications WHERE id = ? AND org_id = ?', req.params.nid, req.params.id)
+    if (!n) return res.status(404).json(error('通知不存在'))
     db.prepare('UPDATE notifications SET is_read = 1 WHERE id = ?').run(req.params.nid)
     res.json(success(null, '已标记为已读'))
   } catch (e: any) {
@@ -374,8 +411,17 @@ orgRouter.put('/:id/notifications/:nid/read', (req, res) => {
 })
 
 // DELETE /api/org/:id/certificates/:certId — delete certificate
-orgRouter.delete('/:id/certificates/:certId', (req, res) => {
+// ★ 安全收敛：此前匿名即可删除任意证书（实测 200 且证书行消失）。现要求本机构 admin/manager，
+// 且证书必须**属于本机构成员**（否则可跨机构删别人的证书）。
+orgRouter.delete('/:id/certificates/:certId', authMiddleware, (req, res) => {
   try {
+    if (denyUnlessOrgManager(req, res, req.params.id)) return
+    const cert = get<{ id: string }>(
+      `SELECT c.id FROM certificates c
+       WHERE c.id = ? AND c.user_id IN (SELECT user_id FROM organization_members WHERE org_id = ?)`,
+      req.params.certId, req.params.id
+    )
+    if (!cert) return res.status(404).json(error('证书不存在或不属于本机构'))
     db.prepare('DELETE FROM certificates WHERE id = ?').run(req.params.certId)
     res.json(success(null, '证书已删除'))
   } catch (e: any) {

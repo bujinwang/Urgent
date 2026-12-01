@@ -46,10 +46,9 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { useUserStore } from '@/stores/user'
+import { request } from '@/api'
 
 const API = '/api/trail'
-const userStore = useUserStore()
 const tab = ref<'hikers'|'events'>('hikers')
 const hikers = ref<any[]>([])
 const events = ref<any[]>([])
@@ -60,8 +59,10 @@ async function loadHikers() {
 async function loadEvents() {
   try{const r=await fetch(`${API}/events`).then(r=>r.json());events.value=r.data||[]}catch(e){}
 }
+// ★ 安全收敛：`POST /trail/events/:id/join` 现要求登录，身份由服务端从令牌派生
+// ⇒ 不再发送 `userId`/`userName`；且必须走 `request`（裸 fetch 不带 Authorization 会 401）。
 async function join(e: any) {
-  await fetch(`${API}/events/${e.id}/join`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:userStore.profile.id,userName:userStore.profile.name})})
+  await request({ url: `/trail/events/${e.id}/join`, method: 'POST' })
   uni.showToast({title:'已报名',icon:'none'});loadEvents()
 }
 

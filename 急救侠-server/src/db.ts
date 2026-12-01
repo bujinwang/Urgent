@@ -668,6 +668,23 @@ export function initDb(options: { silent?: boolean } = {}) {
       PRIMARY KEY (user_id, video_id)
     );
 
+    -- ★ 安全收敛（2026-12-01）：救援回放的点赞/收藏去重表。
+    -- 与 video_likes 同范式：同一用户对同一回放只记一行，配合 INSERT OR IGNORE 让
+    -- POST /api/replay/:id/like 与 /bookmark 幂等（此前匿名可无限刷计数）。
+    CREATE TABLE IF NOT EXISTS replay_likes (
+      user_id TEXT NOT NULL,
+      replay_id TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (user_id, replay_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS replay_bookmarks (
+      user_id TEXT NOT NULL,
+      replay_id TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (user_id, replay_id)
+    );
+
     CREATE TABLE IF NOT EXISTS public_inquiries (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL DEFAULT '',
@@ -1171,6 +1188,28 @@ export function initDb(options: { silent?: boolean } = {}) {
                          WHERE om.user_id = volunteer_service_logs.user_id
                          ORDER BY (om.role IN ('admin','manager')) DESC, om.joined_at ASC LIMIT 1), '')
             WHERE org_id = ''`,
+    },
+    {
+      id: '048_add_replay_like_tables',
+      description: 'replay like/bookmark dedup tables (safety: anonymous count inflation)',
+      // ★ 安全收敛（2026-12-01）：`POST /api/replay/:id/like|bookmark` 此前匿名且无幂等
+      // ⇒ 可无限刷计数。修复改用「每用户每回放一行」的主键去重表（与 `video_likes` 同范式）。
+      // ★ 两条 CREATE TABLE IF NOT EXISTS 各自幂等 ⇒ 已存在的库重复执行不会抛错，
+      // 不存在「一条抛错吞掉后续语句」的迁移陷阱（见 047 的注释）。
+      sql: `
+        CREATE TABLE IF NOT EXISTS replay_likes (
+          user_id TEXT NOT NULL,
+          replay_id TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          PRIMARY KEY (user_id, replay_id)
+        );
+        CREATE TABLE IF NOT EXISTS replay_bookmarks (
+          user_id TEXT NOT NULL,
+          replay_id TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          PRIMARY KEY (user_id, replay_id)
+        );
+      `,
     },
   ]
 

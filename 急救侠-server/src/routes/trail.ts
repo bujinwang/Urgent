@@ -2,6 +2,7 @@ import { Router } from 'express'
 import db, { get, all } from '../db'
 import { success, error } from '../types'
 import type { HikerRow, UserTrailRow, TrailEventRow, TrailEventOrganizerRow } from '../types/rows'
+import { authMiddleware, identityOf } from '../middleware/auth'
 
 export const trailRouter = Router()
 
@@ -20,16 +21,20 @@ trailRouter.get('/experience/:userId', (req, res) => {
   } catch (e: any) { res.status(500).json(error(e.message)) }
 })
 
-trailRouter.post('/experience', (req, res) => {
+// ★ 安全收敛：此前匿名 + body.userId ⇒ 可给任意用户伪造徒步里程（刷徽章）。
+// 现要求登录，**身份取自令牌**；body 里的 userId/userName 一律忽略。
+trailRouter.post('/experience', authMiddleware, (req, res) => {
   try {
-    const { userId, userName, distance, elevation, date } = req.body
-    if (!userId) return res.json(error('userId 不能为空'))
+    const userId = identityOf(req)
+    if (!userId) return res.status(401).json(error('未登录'))
+    const callerName = (get<{ name: string }>('SELECT name FROM users WHERE id = ?', userId))?.name || ''
+    const { distance, elevation, date } = req.body
     const d = parseFloat(distance) || 0; const e = parseFloat(elevation) || 0
     const ex = get<UserTrailRow>('SELECT * FROM user_trails WHERE user_id=?', userId)
     let badge = ''; const td = (ex?.total_distance || 0) + d; const te = (ex?.total_elevation || 0) + e
     if (td >= 500) badge = '🏔️ 雪山行者'; else if (td >= 200) badge = '⛰️ 山野达人'; else if (td >= 50) badge = '🥾 徒步爱好者'
     if (ex) db.prepare('UPDATE user_trails SET total_distance=?,total_elevation=?,hikes_completed=hikes_completed+1,last_hike_date=?,longest_hike=MAX(longest_hike,?),badge=? WHERE user_id=?').run(td, te, date || '', d, badge, userId)
-    else db.prepare('INSERT INTO user_trails (id,user_id,user_name,total_distance,total_elevation,hikes_completed,last_hike_date,longest_hike,badge) VALUES (?,?,?,?,?,?,?,?,?)').run('ut_' + userId, userId, userName || '', d, e, 1, date || '', d, badge)
+    else db.prepare('INSERT INTO user_trails (id,user_id,user_name,total_distance,total_elevation,hikes_completed,last_hike_date,longest_hike,badge) VALUES (?,?,?,?,?,?,?,?,?)').run('ut_' + userId, userId, callerName, d, e, 1, date || '', d, badge)
     res.json(success(null, '已保存'))
   } catch (e: any) { res.status(500).json(error(e.message)) }
 })
@@ -41,30 +46,41 @@ trailRouter.get('/events', (_req, res) => {
   } catch (e: any) { res.status(500).json(error(e.message)) }
 })
 
-trailRouter.post('/events', (req, res) => {
+// ★ 安全收敛：此前匿名 + body.organizerId ⇒ 可冒名建活动。现组织者取自令牌。
+trailRouter.post('/events', authMiddleware, (req, res) => {
   try {
-    const { title, description, route, distance, elevation, difficulty, date, meetingPoint, lat, lng, maxParticipants, organizerId, organizerName } = req.body
-    if (!title || !organizerId) return res.json(error('参数不完整'))
+    const organizerId = identityOf(req)
+    if (!organizerId) return res.status(401).json(error('未登录'))
+    const organizerName = (get<{ name: string }>('SELECT name FROM users WHERE id = ?', organizerId))?.name || ''
+    const { title, description, route, distance, elevation, difficulty, date, meetingPoint, lat, lng, maxParticipants } = req.body
+    if (!title) return res.json(error('参数不完整'))
     const eid = 'te_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)
-    db.prepare('INSERT INTO trail_events (id,title,description,route,distance,elevation,difficulty,date,meeting_point,lat,lng,max_participants,organizer_id,organizer_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(eid, title, description || '', route || '', distance || 0, elevation || 0, difficulty || 'moderate', date, meetingPoint || '', lat || 0, lng || 0, maxParticipants || 20, organizerId, organizerName || '')
+    db.prepare('INSERT INTO trail_events (id,title,description,route,distance,elevation,difficulty,date,meeting_point,lat,lng,max_participants,organizer_id,organizer_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(eid, title, description || '', route || '', distance || 0, elevation || 0, difficulty || 'moderate', date, meetingPoint || '', lat || 0, lng || 0, maxParticipants || 20, organizerId, organizerName)
     res.json(success({ id: eid }, '已创建'))
   } catch (e: any) { res.status(500).json(error(e.message)) }
 })
 
-trailRouter.post('/events/:id/join', (req, res) => {
+// ★ 安全收敛：此前匿名 + body.userId ⇒ 可替任意用户报名。现报名人取自令牌。
+trailRouter.post('/events/:id/join', authMiddleware, (req, res) => {
   try {
-    const { userId, userName } = req.body
-    if (!userId) return res.json(error('userId 不能为空'))
-    db.prepare('INSERT OR IGNORE INTO trail_event_participants (id,event_id,user_id,user_name) VALUES (?,?,?,?)').run('tp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), req.params.id, userId, userName || '')
+    const userId = identityOf(req)
+    if (!userId) return res.status(401).json(error('未登录'))
+    const userName = (get<{ name: string }>('SELECT name FROM users WHERE id = ?', userId))?.name || ''
+    db.prepare('INSERT OR IGNORE INTO trail_event_participants (id,event_id,user_id,user_name) VALUES (?,?,?,?)').run('tp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), req.params.id, userId, userName)
     db.prepare('UPDATE trail_events SET current_participants=current_participants+1 WHERE id=?').run(req.params.id)
     res.json(success(null, '已报名'))
   } catch (e: any) { res.status(500).json(error(e.message)) }
 })
 
-trailRouter.put('/events/:id/complete', (req, res) => {
+// ★ 安全收敛（**积分刷取**）：此前匿名即可完结任意活动 ⇒ 给组织者 +30 积分并置 is_organizer
+// （实测 2340 → 2370）。现仅**该活动的组织者本人**可完结。
+trailRouter.put('/events/:id/complete', authMiddleware, (req, res) => {
   try {
+    const callerId = identityOf(req)
+    if (!callerId) return res.status(401).json(error('未登录'))
     const ev = get<TrailEventOrganizerRow>('SELECT organizer_id FROM trail_events WHERE id=?', req.params.id)
     if (!ev) return res.json(error('活动不存在'))
+    if (ev.organizer_id !== callerId) return res.status(403).json(error('仅活动组织者可完结该活动'))
     db.prepare("UPDATE trail_events SET status='completed' WHERE id=?").run(req.params.id)
     db.prepare('UPDATE users SET is_organizer = 1 WHERE id = ?').run(ev.organizer_id)
     db.prepare('UPDATE users SET points = points + 30 WHERE id = ?').run(ev.organizer_id)

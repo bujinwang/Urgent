@@ -1,4 +1,4 @@
-import { Router, Request } from 'express'
+import { Router, Request, Response } from 'express'
 import db, { get, all } from '../db'
 import {
   success, error, AlertCode, CUSTODIAN_SLA_MS,
@@ -10,7 +10,7 @@ import type {
   AedRow, AedCheckinRow, AedManagerRow, AedMaintenanceRow, AedPickupRow,
   AedAuditLogRow, AedCertificationRow, AedCustodianAlertRow, UserRow, CountRow,
 } from '../types/rows'
-import { authMiddleware, AuthPayload } from '../middleware/auth'
+import { authMiddleware, optionalAuth, AuthPayload } from '../middleware/auth'
 import { validate } from '../middleware/validate'
 import { logAudit } from '../services/aedAudit'
 import { sendPushToUser, PUSH_TEMPLATES } from '../services/pushService'
@@ -23,6 +23,64 @@ export const aedRouter = Router()
 function callerOf(req: Request): string {
   const a = (req as { auth?: AuthPayload }).auth
   return (a && (a.userId || a.openid)) || ''
+}
+
+/**
+ * 是否是**该 AED 的责任人 / 平台管理员**（AED 管理类操作的唯一授权判据）。
+ *
+ * ★ 安全收敛（2026-12-01）：此前 `aed.ts` 除 `notify-custodian` / `unlock` 外的 19 条端点
+ * **完全无鉴权** —— 匿名即可删除 AED、改写地址、把自己指派成责任人、读取全部责任人手机号。
+ * 现在管理类操作统一要求「已登录 ∧ (本机责任人 ∨ 平台管理员)」。
+ */
+function isAedManagerOrAdmin(req: Request, aedId: string): boolean {
+  const callerId = callerOf(req)
+  if (!callerId) return false
+  const mgr = get<{ id: string }>(
+    'SELECT id FROM aed_managers WHERE aed_id = ? AND user_id = ?',
+    aedId, callerId
+  )
+  if (mgr) return true
+  const admin = get<{ is_platform_admin: number }>(
+    'SELECT is_platform_admin FROM users WHERE id = ?',
+    callerId
+  )
+  return !!admin?.is_platform_admin
+}
+
+/**
+ * 管理类端点统一守卫：401（未登录）/ 403（非责任人且非管理员）。
+ * 返回 `true` 表示已拒绝并写好响应，调用方应立即 `return`。
+ */
+function denyUnlessAedManager(req: Request, res: Response, aedId: string): boolean {
+  if (!callerOf(req)) { res.status(401).json(error('未登录')); return true }
+  if (!isAedManagerOrAdmin(req, aedId)) {
+    res.status(403).json(error('仅该 AED 的责任人或平台管理员可执行此操作'))
+    return true
+  }
+  return false
+}
+
+/**
+ * 公开视图：**剔除责任人联系块**。
+ *
+ * ★ 安全收敛：`GET /aed/nearby` 与 `GET /aed/:id` 保持公开（附近 AED 是急救主链路），
+ * 但此前会带出 `custodian.phone` ⇒ 匿名即可批量抓取责任人手机号。
+ *
+ * 为什么整块剔除而不是只删 `phone`：`AedCustodian` 的 `phone` 是**必填**字段，
+ * 只删 phone 会让类型不成立；且姓名+角色组合本身也接近可识别信息。
+ * 前端详情页对「无 custodian」已有兜底文案（`aed.detail.custodian.nameFallback`），
+ * 且"通知责任人"走的是独立的 `POST /:id/notify-custodian`（服务端自己解析号码），
+ * **不需要**前端持有手机号 ⇒ 公开视图去掉该块不破坏任何功能。
+ */
+function publicDevice(row: AedRow): AedDevice {
+  const d = rowToDevice(row)
+  delete d.custodian
+  return d
+}
+
+/** 责任人本人（或平台管理员）看详情时保留联系块。 */
+function deviceForCaller(req: Request, row: AedRow): AedDevice {
+  return isAedManagerOrAdmin(req, row.id) ? rowToDevice(row) : publicDevice(row)
 }
 
 /** 读取路由参数为字符串（`validate` 中间件会使 `req.params` 推导为 ParamsDictionary）。 */
@@ -83,19 +141,22 @@ function rowToDevice(row: AedRow): AedDevice {
 
 /* ──── List & Detail ──── */
 
+// ★ 公开（急救主链路）：附近 AED。**不返回责任人联系块**（见 `publicDevice`）。
 aedRouter.get('/nearby', (_req, res) => {
   try {
     const rows = all<AedRow>('SELECT * FROM aed_devices ORDER BY distance ASC')
-    res.json(success(rows.map(rowToDevice)))
+    res.json(success(rows.map(publicDevice)))
   } catch (e: any) {
     res.status(500).json(error(e.message || '服务器错误'))
   }
 })
 
-// GET /api/aed/mine?userId=xxx — devices managed by this user
-aedRouter.get('/mine', (req, res) => {
+// GET /api/aed/mine — devices managed by **the caller**
+// ★ 安全收敛：此前匿名 + `?userId=` ⇒ 可枚举任意用户名下的 AED。现身份取自令牌。
+aedRouter.get('/mine', authMiddleware, (req, res) => {
   try {
-    const userId = (req.query.userId as string) || ''
+    const userId = callerOf(req)
+    if (!userId) return res.status(401).json(error('未登录'))
     const rows = all<AedRow>(`
       SELECT DISTINCT ad.* FROM aed_devices ad
       JOIN aed_managers am ON am.aed_id = ad.id
@@ -118,11 +179,12 @@ aedRouter.get('/mine', (req, res) => {
   }
 })
 
-aedRouter.get('/:id', (req, res) => {
+// ★ 公开（急救主链路）。责任人联系块**仅对责任人本人 / 平台管理员**返回。
+aedRouter.get('/:id', optionalAuth, (req, res) => {
   try {
     const row = get<AedRow>('SELECT * FROM aed_devices WHERE id = ?', req.params.id)
     if (!row) return res.json(error('AED 设备不存在'))
-    res.json(success(rowToDevice(row)))
+    res.json(success(deviceForCaller(req, row)))
   } catch (e: any) {
     res.status(500).json(error(e.message || '服务器错误'))
   }
@@ -131,8 +193,12 @@ aedRouter.get('/:id', (req, res) => {
 /* ──── Admin CRUD ──── */
 
 // POST /api/aed — add device
-aedRouter.post('/', (req, res) => {
+// ★ 安全收敛：此前匿名即可新增 AED。现要求登录（新增不绑定具体设备 ⇒ 不做责任人校验，
+// 平台管理员与普通志愿者均可上报新设备；这是产品上"发现新 AED"的入口）。
+aedRouter.post('/', authMiddleware, (req, res) => {
   try {
+    const callerId = callerOf(req)
+    if (!callerId) return res.status(401).json(error('未登录'))
     const input = req.body as Record<string, any>
     const id = 'aed_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)
     db.prepare(`
@@ -148,10 +214,10 @@ aedRouter.post('/', (req, res) => {
       input.indoor ? 1 : 0, input.floor || '', input.openHours || '',
       input.findingInstructions || '',
       input.custodianName || '', input.custodianPhone || '', input.custodianRole || '',
-      input.reportedBy || '',
+      callerId,
     )
     const row = get<AedRow>('SELECT * FROM aed_devices WHERE id = ?', id)!
-    logAudit(id, 'device_created', `新增 AED: ${input.name}`, input.reportedBy || '', input.reportedBy || '')
+    logAudit(id, 'device_created', `新增 AED: ${input.name}`, callerId, '')
     res.json(success(rowToDevice(row), 'AED 添加成功'))
   } catch (e: any) {
     res.status(500).json(error(e.message || '服务器错误'))
@@ -159,8 +225,10 @@ aedRouter.post('/', (req, res) => {
 })
 
 // PUT /api/aed/:id — update device
-aedRouter.put('/:id', (req, res) => {
+// ★ 安全收敛：仅本机责任人或平台管理员。
+aedRouter.put('/:id', authMiddleware, (req, res) => {
   try {
+    if (denyUnlessAedManager(req, res, getParam(req, 'id'))) return
     const existing = get<AedRow>('SELECT * FROM aed_devices WHERE id = ?', req.params.id)
     if (!existing) return res.json(error('AED 设备不存在'))
     const input = req.body as Record<string, any>
@@ -204,8 +272,10 @@ aedRouter.put('/:id', (req, res) => {
 })
 
 // DELETE /api/aed/:id — delete device
-aedRouter.delete('/:id', (req, res) => {
+// ★ 安全收敛：仅本机责任人或平台管理员（此前匿名即可删除任意 AED）。
+aedRouter.delete('/:id', authMiddleware, (req, res) => {
   try {
+    if (denyUnlessAedManager(req, res, getParam(req, 'id'))) return
     const existing = get<{ name: string }>('SELECT name FROM aed_devices WHERE id = ?', req.params.id)
     db.prepare('DELETE FROM aed_checkins WHERE aed_id = ?').run(req.params.id)
     db.prepare('DELETE FROM aed_devices WHERE id = ?').run(req.params.id)
@@ -219,8 +289,10 @@ aedRouter.delete('/:id', (req, res) => {
 /* ──── Checkins ──── */
 
 // GET /api/aed/:id/checkins
-aedRouter.get('/:id/checkins', (req, res) => {
+// ★ 安全收敛：巡检记录含打卡人姓名 ⇒ 仅本机责任人或平台管理员可读。
+aedRouter.get('/:id/checkins', authMiddleware, (req, res) => {
   try {
+    if (denyUnlessAedManager(req, res, getParam(req, 'id'))) return
     const rows = all<AedCheckinRow>(
       'SELECT * FROM aed_checkins WHERE aed_id = ? ORDER BY date DESC',
       req.params.id
@@ -238,10 +310,14 @@ aedRouter.get('/:id/checkins', (req, res) => {
 })
 
 // POST /api/aed/:id/checkins — add checkin
-aedRouter.post('/:id/checkins', (req, res) => {
+// ★ 安全收敛：此前匿名 + body.userId ⇒ 可伪造他人巡检记录。
+// 现要求登录，**打卡人身份取自令牌**；body 里的 userId 一律忽略。
+// （不要求是责任人：志愿者巡检打卡是正常功能，但要留真实身份。）
+aedRouter.post('/:id/checkins', authMiddleware, (req, res) => {
   try {
-    const { userId, userName, photo, status, comment, findingTip } = req.body
-    if (!userId) return res.json(error('userId 不能为空'))
+    const userId = callerOf(req)
+    if (!userId) return res.status(401).json(error('未登录'))
+    const { userName, photo, status, comment, findingTip } = req.body
     const cid = 'ci_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)
     db.prepare(
       'INSERT INTO aed_checkins (id, aed_id, user_id, user_name, photo, date, status, comment, finding_tip) VALUES (?, ?, ?, ?, ?, datetime(\'now\'), ?, ?, ?)'
@@ -257,8 +333,10 @@ aedRouter.post('/:id/checkins', (req, res) => {
 /* ──── Managers ──── */
 
 // GET /api/aed/:id/managers
-aedRouter.get('/:id/managers', (req, res) => {
+// ★ 安全收敛：责任人名单含姓名 ⇒ 仅本机责任人或平台管理员可读。
+aedRouter.get('/:id/managers', authMiddleware, (req, res) => {
   try {
+    if (denyUnlessAedManager(req, res, getParam(req, 'id'))) return
     const rows = all<AedManagerRow>(
       'SELECT * FROM aed_managers WHERE aed_id = ? ORDER BY role',
       req.params.id
@@ -274,8 +352,12 @@ aedRouter.get('/:id/managers', (req, res) => {
 })
 
 // POST /api/aed/:id/managers
-aedRouter.post('/:id/managers', (req, res) => {
+// ★ 安全收敛（**最重的一条**）：此前匿名即可把自己指派成任意 AED 的责任人
+// ⇒ 进而接收取用告警、拿到短信/语音触达通道。现仅本机责任人或平台管理员可指派。
+// 注：`userId` 仍留在 body —— 那是**被指派的对象**，不是调用者身份。
+aedRouter.post('/:id/managers', authMiddleware, (req, res) => {
   try {
+    if (denyUnlessAedManager(req, res, getParam(req, 'id'))) return
     const { userId, userName, role } = req.body
     if (!userId) return res.json(error('userId 不能为空'))
     const mid = 'am_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)
@@ -288,8 +370,10 @@ aedRouter.post('/:id/managers', (req, res) => {
 })
 
 // DELETE /api/aed/:id/managers/:managerId
-aedRouter.delete('/:id/managers/:managerId', (req, res) => {
+// ★ 安全收敛：仅本机责任人或平台管理员。
+aedRouter.delete('/:id/managers/:managerId', authMiddleware, (req, res) => {
   try {
+    if (denyUnlessAedManager(req, res, getParam(req, 'id'))) return
     const mgr = get<AedManagerRow>('SELECT * FROM aed_managers WHERE id = ?', req.params.managerId)
     db.prepare('DELETE FROM aed_managers WHERE id = ?').run(req.params.managerId)
     if (mgr) logAudit(req.params.id, 'manager_removed', `移除管理者: ${mgr.user_name || mgr.user_id}`, mgr.user_id, mgr.user_name)
@@ -302,8 +386,10 @@ aedRouter.delete('/:id/managers/:managerId', (req, res) => {
 /* ──── Maintenance ──── */
 
 // GET /api/aed/:id/maintenance
-aedRouter.get('/:id/maintenance', (req, res) => {
+// ★ 安全收敛：维保记录（含执行人）⇒ 仅本机责任人或平台管理员可读。
+aedRouter.get('/:id/maintenance', authMiddleware, (req, res) => {
   try {
+    if (denyUnlessAedManager(req, res, getParam(req, 'id'))) return
     const rows = all<AedMaintenanceRow>(
       'SELECT * FROM aed_maintenance WHERE aed_id = ? ORDER BY date DESC',
       req.params.id
@@ -320,8 +406,10 @@ aedRouter.get('/:id/maintenance', (req, res) => {
 })
 
 // POST /api/aed/:id/maintenance
-aedRouter.post('/:id/maintenance', (req, res) => {
+// ★ 安全收敛：维保记录仅本机责任人或平台管理员可写。
+aedRouter.post('/:id/maintenance', authMiddleware, (req, res) => {
   try {
+    if (denyUnlessAedManager(req, res, getParam(req, 'id'))) return
     const { type, date, performedBy, notes, nextDue } = req.body
     if (!type || !date) return res.json(error('type 和 date 不能为空'))
     const mid = 'mt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)
@@ -340,8 +428,10 @@ aedRouter.post('/:id/maintenance', (req, res) => {
 /* ──── Pickups ──── */
 
 // GET /api/aed/:id/pickups
-aedRouter.get('/:id/pickups', (req, res) => {
+// ★ 安全收敛：取用记录含取用人姓名 ⇒ 仅本机责任人或平台管理员可读。
+aedRouter.get('/:id/pickups', authMiddleware, (req, res) => {
   try {
+    if (denyUnlessAedManager(req, res, getParam(req, 'id'))) return
     const rows = all<AedPickupRow>(
       'SELECT * FROM aed_pickups WHERE aed_id = ? ORDER BY pickup_time DESC',
       req.params.id
@@ -361,10 +451,13 @@ aedRouter.get('/:id/pickups', (req, res) => {
 })
 
 // POST /api/aed/:id/pickups — pickup AED
-aedRouter.post('/:id/pickups', (req, res) => {
+// ★ 安全收敛：此前匿名 + body.userId ⇒ 可伪造任意人取用 AED（篡改设备状态）。
+// 现要求登录，**取用人身份取自令牌**（取用登记本来就是"我拿了这台 AED"）。
+aedRouter.post('/:id/pickups', authMiddleware, (req, res) => {
   try {
-    const { userId, userName, missionId, notes } = req.body
-    if (!userId) return res.json(error('userId 不能为空'))
+    const userId = callerOf(req)
+    if (!userId) return res.status(401).json(error('未登录'))
+    const { userName, missionId, notes } = req.body
     const pid = 'pu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)
     db.prepare(
       'INSERT INTO aed_pickups (id, aed_id, user_id, user_name, mission_id, notes) VALUES (?, ?, ?, ?, ?, ?)'
@@ -379,8 +472,10 @@ aedRouter.post('/:id/pickups', (req, res) => {
 })
 
 // PUT /api/aed/:id/pickups/:pickupId — return AED
-aedRouter.put('/:id/pickups/:pickupId', (req, res) => {
+// ★ 安全收敛：仅本机责任人或平台管理员（归还登记影响设备状态）。
+aedRouter.put('/:id/pickups/:pickupId', authMiddleware, (req, res) => {
   try {
+    if (denyUnlessAedManager(req, res, getParam(req, 'id'))) return
     db.prepare(
       'UPDATE aed_pickups SET return_time = datetime(\'now\'), notes = notes || ? WHERE id = ?'
     ).run(req.body.notes ? ' | 归还备注: ' + req.body.notes : '', req.params.pickupId)
@@ -402,8 +497,10 @@ aedRouter.put('/:id/pickups/:pickupId', (req, res) => {
 /* ──── Audit Log ──── */
 
 // GET /api/aed/:id/audit
-aedRouter.get('/:id/audit', (req, res) => {
+// ★ 安全收敛：审计日志含操作人 ⇒ 仅本机责任人或平台管理员可读。
+aedRouter.get('/:id/audit', authMiddleware, (req, res) => {
   try {
+    if (denyUnlessAedManager(req, res, getParam(req, 'id'))) return
     const rows = all<AedAuditLogRow>(
       'SELECT * FROM aed_audit_log WHERE aed_id = ? ORDER BY created_at DESC LIMIT 50',
       req.params.id
@@ -423,8 +520,10 @@ aedRouter.get('/:id/audit', (req, res) => {
 /* ──── Certifications ──── */
 
 // GET /api/aed/:id/certifications
-aedRouter.get('/:id/certifications', (req, res) => {
+// ★ 安全收敛：设备认证信息 ⇒ 仅本机责任人或平台管理员可读。
+aedRouter.get('/:id/certifications', authMiddleware, (req, res) => {
   try {
+    if (denyUnlessAedManager(req, res, getParam(req, 'id'))) return
     const rows = all<AedCertificationRow>(
       'SELECT * FROM aed_certifications WHERE aed_id = ? ORDER BY expiry_date ASC',
       req.params.id
@@ -441,15 +540,18 @@ aedRouter.get('/:id/certifications', (req, res) => {
 })
 
 // POST /api/aed/:id/certifications
-aedRouter.post('/:id/certifications', (req, res) => {
+// ★ 安全收敛：设备认证仅本机责任人或平台管理员可写。
+aedRouter.post('/:id/certifications', authMiddleware, (req, res) => {
   try {
-    const { type, name, issuer, issueDate, expiryDate, fileUrl, userId, userName } = req.body
+    if (denyUnlessAedManager(req, res, getParam(req, 'id'))) return
+    const callerId = callerOf(req)
+    const { type, name, issuer, issueDate, expiryDate, fileUrl } = req.body
     if (!name || !issueDate || !expiryDate) return res.json(error('name, issueDate, expiryDate 不能为空'))
     const cid = 'ac_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)
     db.prepare(
       'INSERT INTO aed_certifications (id, aed_id, type, name, issuer, issue_date, expiry_date, file_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
     ).run(cid, req.params.id, type || 'manufacturer', name, issuer || '', issueDate, expiryDate, fileUrl || '')
-    logAudit(req.params.id, 'certification_added', `添加认证: ${name} (${type || 'manufacturer'})`, userId || '', userName || '')
+    logAudit(req.params.id, 'certification_added', `添加认证: ${name} (${type || 'manufacturer'})`, callerId, '')
     res.json(success({ id: cid }, '认证添加成功'))
   } catch (e: any) {
     res.status(500).json(error(e.message || '服务器错误'))
@@ -457,8 +559,10 @@ aedRouter.post('/:id/certifications', (req, res) => {
 })
 
 // DELETE /api/aed/:id/certifications/:certId
-aedRouter.delete('/:id/certifications/:certId', (req, res) => {
+// ★ 安全收敛：仅本机责任人或平台管理员。
+aedRouter.delete('/:id/certifications/:certId', authMiddleware, (req, res) => {
   try {
+    if (denyUnlessAedManager(req, res, getParam(req, 'id'))) return
     const cert = get<{ name: string }>('SELECT name FROM aed_certifications WHERE id = ?', req.params.certId)
     db.prepare('DELETE FROM aed_certifications WHERE id = ?').run(req.params.certId)
     if (cert) logAudit(req.params.id, 'certification_removed', `移除认证: ${cert.name}`, '', '')
@@ -469,8 +573,10 @@ aedRouter.delete('/:id/certifications/:certId', (req, res) => {
 })
 
 // GET /api/aed/:id/lifecycle — full lifecycle overview
-aedRouter.get('/:id/lifecycle', (req, res) => {
+// ★ 安全收敛：聚合了责任人/巡检/取用/审计 ⇒ 仅本机责任人或平台管理员可读。
+aedRouter.get('/:id/lifecycle', authMiddleware, (req, res) => {
   try {
+    if (denyUnlessAedManager(req, res, getParam(req, 'id'))) return
     const device = rowToDevice(get<AedRow>('SELECT * FROM aed_devices WHERE id = ?', req.params.id)!)
     const managers = all<AedManagerRow>('SELECT * FROM aed_managers WHERE aed_id = ?', req.params.id)
     const maintenance = all<AedMaintenanceRow>('SELECT * FROM aed_maintenance WHERE aed_id = ? ORDER BY date DESC', req.params.id)

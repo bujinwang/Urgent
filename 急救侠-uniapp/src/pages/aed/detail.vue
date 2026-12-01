@@ -424,9 +424,9 @@ async function notifyOwner() {
 async function doPickup() {
   if (!aed.value) return
   try {
+    // ★ 安全收敛：`POST /aed/:id/pickups` 现要求登录，**取用人身份由服务端从令牌派生**
+    // ⇒ 不再发送 `userId`/`userName`（此前可伪造他人取用）。
     await createAedPickup(aed.value.id, {
-      userId: userStore.profile.id,
-      userName: userStore.profile.name,
       // ⚠️ `notes` 是**写进后端**的审计数据 ⇒ 恒 zh-CN、不本地化（设计 §13 D3）。
       notes: PICKUP_FALLBACK_NOTE,
     })

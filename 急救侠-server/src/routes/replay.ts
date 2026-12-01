@@ -2,6 +2,7 @@ import { Router } from 'express'
 import db, { get, all } from '../db'
 import { success, error } from '../types'
 import type { RescueReplayRow, TaskMediaRow, ReplayCommentRow } from '../types/rows'
+import { authMiddleware, identityOf } from '../middleware/auth'
 
 export const replayRouter = Router()
 
@@ -27,22 +28,41 @@ replayRouter.get('/:id', (req, res) => {
   } catch (e: any) { res.status(500).json(error(e.message)) }
 })
 
-replayRouter.post('/:id/like', (req, res) => {
-  try { db.prepare('UPDATE rescue_replays SET like_count=like_count+1 WHERE id=?').run(req.params.id); res.json(success(null)) } catch (e: any) { res.status(500).json(error(e.message)) }
+// ★ 安全收敛 + 幂等：此前匿名即可无限刷 `like_count`。
+// 现要求登录，并按 `video_likes` 的同款范式去重（同一用户对同一回放只计一次）。
+replayRouter.post('/:id/like', authMiddleware, (req, res) => {
+  try {
+    const userId = identityOf(req)
+    if (!userId) return res.status(401).json(error('未登录'))
+    const info = db.prepare('INSERT OR IGNORE INTO replay_likes (user_id, replay_id) VALUES (?,?)').run(userId, req.params.id)
+    if (info.changes > 0) db.prepare('UPDATE rescue_replays SET like_count=like_count+1 WHERE id=?').run(req.params.id)
+    res.json(success(null))
+  } catch (e: any) { res.status(500).json(error(e.message)) }
 })
 
-replayRouter.post('/:id/comment', (req, res) => {
+// ★ 安全收敛：此前匿名 + body.userId ⇒ 可冒充他人发评论。现评论人取自令牌。
+replayRouter.post('/:id/comment', authMiddleware, (req, res) => {
   try {
-    const { userId, userName, userAvatar, content } = req.body
-    if (!userId || !content) return res.json(error('参数不完整'))
-    db.prepare('INSERT INTO replay_comments (id,replay_id,user_id,user_name,user_avatar,content) VALUES (?,?,?,?,?,?)').run('rc_'+Date.now() + '_' + Math.random().toString(36).slice(2, 6), req.params.id, userId, userName||'', userAvatar||'', content)
+    const userId = identityOf(req)
+    if (!userId) return res.status(401).json(error('未登录'))
+    const { content } = req.body
+    if (!content) return res.json(error('参数不完整'))
+    const u = get<{ name: string; avatar: string }>('SELECT name, avatar FROM users WHERE id = ?', userId)
+    db.prepare('INSERT INTO replay_comments (id,replay_id,user_id,user_name,user_avatar,content) VALUES (?,?,?,?,?,?)').run('rc_'+Date.now() + '_' + Math.random().toString(36).slice(2, 6), req.params.id, userId, u?.name || '', u?.avatar || '', content)
     db.prepare('UPDATE rescue_replays SET comment_count=comment_count+1 WHERE id=?').run(req.params.id)
     res.json(success(null))
   } catch (e: any) { res.status(500).json(error(e.message)) }
 })
 
-replayRouter.post('/:id/bookmark', (req, res) => {
-  try { db.prepare('UPDATE rescue_replays SET bookmark_count=bookmark_count+1 WHERE id=?').run(req.params.id); res.json(success(null)) } catch (e: any) { res.status(500).json(error(e.message)) }
+// ★ 安全收敛 + 幂等：同 `/:id/like`。
+replayRouter.post('/:id/bookmark', authMiddleware, (req, res) => {
+  try {
+    const userId = identityOf(req)
+    if (!userId) return res.status(401).json(error('未登录'))
+    const info = db.prepare('INSERT OR IGNORE INTO replay_bookmarks (user_id, replay_id) VALUES (?,?)').run(userId, req.params.id)
+    if (info.changes > 0) db.prepare('UPDATE rescue_replays SET bookmark_count=bookmark_count+1 WHERE id=?').run(req.params.id)
+    res.json(success(null))
+  } catch (e: any) { res.status(500).json(error(e.message)) }
 })
 
 function formatReplay(r: RescueReplayRow) {
