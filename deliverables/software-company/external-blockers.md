@@ -133,6 +133,6 @@
 - **E1**：D1–D4 决策 + 开始提审（材料已可直接用）
 - **E2**：机房位置 + 备案状态 + 域名
 - **E3**：平台管理员 keep-list（我据此跑 `--downgrade`；生产 `--list` 需你在我给的命令下自行跑并把候选贴回）
-- **F1 高德 Key 的免费替代**：见 `f1-map-provider-decision.md`（2026-11-11 调研）——微信小程序原生 `<map>` 免 Key 免授权即可合规落地；待拍板主交付端 / 公益免费资格。
+- **F1 地图（已拍板 + 已实现，2026-11-20 订正）**：主交付端 = **H5**；H5 走腾讯 GL JS（`VITE_TMAP_KEY`）、小程序走原生 `<map>` 免 Key、其余降级草图；代码已合并并过门禁（`cad0e3d` / `36bff3c` / `4a89599`）。**不再待拍板**。剩余外部依赖只有两项：① 到 `https://lbs.qq.com/` 申请个人开发者免费 Key，填进 `急救侠-uniapp/.env.local` 的 `VITE_TMAP_KEY`（不填即草图降级，属 PRD D3 预期行为，不是缺陷）；② 公益/非商业免费资格向腾讯报备确认（已拍板「愿意」，不买 5 万/年商用授权）。详见 `f1-map-provider-decision.md` §6/§7。**CD 构建期注入已接线**（`Dockerfile` `ARG VITE_TMAP_KEY` + `cd.yml` `build-args` + `DEPLOY.md §3` Secret 行，2026-12-01 实测 docker 构建带 arg 命中产物/不带 arg 降级均通过）⇒ 你只需在 GitHub 加 Secret `VITE_TMAP_KEY`，域名定了再配 Referer 白名单。
 
 > 任何一项你 today 能拍板的，我都可以立刻接手对应工程侧动作（E1 七项验收 / E2 默认起步配置 / E3 `--downgrade`）。
