@@ -118,7 +118,7 @@ docker compose -f docker-compose.prod.yml logs --tail=50 caddy
 
 ## 3. GitHub Secrets 配置（启用自动部署）
 
-进入仓库 **Settings → Secrets and variables → Actions → New repository secret**，新增 4 项：
+进入仓库 **Settings → Secrets and variables → Actions → New repository secret**，新增 4 项（另加 1 个可选**构建期**变量）：
 
 | Secret | 必填 | 说明 |
 |---|---|---|
@@ -126,6 +126,11 @@ docker compose -f docker-compose.prod.yml logs --tail=50 caddy
 | `SSH_USER` | ✅ | 登录用户，**需有 docker 权限**（在 `docker` 组或可 sudo） |
 | `SSH_PORT` | ➖ | SSH 端口，留空默认 `22` |
 | `SSH_KEY` | ✅ | 部署用**私钥**全文（含 `-----BEGIN ...-----` 行） |
+| `VITE_TMAP_KEY` | ➖ | **构建期**（非部署用）：腾讯位置服务「浏览器端」Key，经 CD 的 `build-args` 注入前端镜像。不配 ⇒ 构建成功、H5 自动降级草图（PRD D3），CD 不变红 |
+
+> ⚠️ `VITE_TMAP_KEY` 属**浏览器端** Key，必然明文出现在 H5 的 JS 产物里 —— 这是前端固有性质，
+> **唯一有效防线是 lbs.qq.com 控制台的 Referer 白名单**（填正式域名，禁通配符）。
+> 该 Secret 未配置时，`急救侠-uniapp/Dockerfile` 的 `ARG VITE_TMAP_KEY` 为空串，`isMapEnabled()` 返回 false ⇒ 走草图分支。
 
 建议用**专用部署密钥**（不要复用个人密钥）：
 

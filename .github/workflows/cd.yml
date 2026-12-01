@@ -9,6 +9,9 @@
 #   SSH_PORT  SSH 端口（可选，默认 22）
 #   SSH_KEY   部署用私钥（建议专用密钥对，见 docs/DEPLOY.md）
 #
+# 构建期注入（非部署用）：
+#   VITE_TMAP_KEY  腾讯位置服务「浏览器端」Key —— 未配置时前端镜像按 PRD D3 降级草图，CI/CD 不变红
+#
 # 注意：本文件为新增工作流，不改动 ci.yml 中已有的 server/uniapp job；
 #      本地开发仍使用 docker-compose.yml，与生产形态 docker-compose.prod.yml 互不影响。
 
@@ -52,6 +55,10 @@ jobs:
           context: ./急救侠-uniapp
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/jiujiaxia-web:latest
+          # 构建期注入腾讯地图 Key（前端 Key 会明文进产物，Referer 白名单是唯一防线）。
+          # Secret 未配置 ⇒ 空字符串 ⇒ 构建成功、H5 自动降级草图（PRD D3），不会变红。
+          build-args: |
+            VITE_TMAP_KEY=${{ secrets.VITE_TMAP_KEY }}
 
   # ------------------------------------------------------------
   # 部署到生产主机
