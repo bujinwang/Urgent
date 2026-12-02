@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import jwt from 'jsonwebtoken'
-import { JWT_SECRET, WECHAT_APPID, WECHAT_SECRET } from '../config'
+import { JWT_SECRET, WECHAT_APPID, WECHAT_SECRET, IS_PRODUCTION } from '../config'
 
 export interface AuthPayload {
   /**
@@ -81,10 +81,24 @@ export function optionalAuth(req: Request, _res: Response, next: NextFunction) {
   next()
 }
 
-/** Exchange WeChat code for session (mock when no appid) */
+/**
+ * 微信凭证缺失（且非生产）时的错误标识 —— 供路由层映射为 503 而非 500。
+ *
+ * 生产环境**绝不**走模拟分支：未配置凭证时抛错，登录端点据此返回 503。
+ * （模拟分支会给任意 `code` 签发 `dev_<code>` 身份 ⇒ 等同于登录零鉴权。）
+ */
+export class WechatNotConfiguredError extends Error {
+  constructor() {
+    super('微信登录未配置（缺少 WECHAT_APPID / WECHAT_SECRET）')
+    this.name = 'WechatNotConfiguredError'
+  }
+}
+
+/** Exchange WeChat code for session (mock **仅限非生产**且未配置凭证时) */
 export async function exchangeWechatCode(code: string): Promise<{ openid: string; session_key: string }> {
-  // Mock for development without real WeChat app
   if (!WECHAT_APPID || !WECHAT_SECRET) {
+    if (IS_PRODUCTION) throw new WechatNotConfiguredError()
+    // Mock for development without real WeChat app
     console.log('[Auth] 开发模式：模拟微信登录, code:', code)
     return { openid: 'dev_' + code.slice(0, 8), session_key: 'dev_session_' + Date.now() }
   }

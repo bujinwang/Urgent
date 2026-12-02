@@ -15,8 +15,27 @@ export const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toStr
 if (!process.env.JWT_SECRET && process.env.NODE_ENV !== 'test') {
   console.warn('[config] JWT_SECRET 未配置，已生成进程级随机密钥（生产必须显式配置；重启会使已签发令牌失效）')
 }
+// ---- 微信小程序（登录 + 订阅消息推送）----
+// ⚠️ **生产必须配置**：未配置时「模拟微信登录」会让**任何人用任意 code 换到业务令牌**
+//    （身份 = `dev_<code 前 8 位>`，可自选），等同登录环节零鉴权；推送同样会假报成功，
+//    使 AED 求助的「推送失败 → 短信降级」永不触发。
+//    因此生产缺失时**拒绝**走模拟分支（登录 503、推送报失败），而不是静默放行。
+//    不在此处 fail-fast：H5 手机号登录不依赖微信，强行阻止启动会把可用的部署一并挡掉。
 export const WECHAT_APPID = process.env.WECHAT_APPID || ''
 export const WECHAT_SECRET = process.env.WECHAT_SECRET || ''
+export const IS_PRODUCTION = process.env.NODE_ENV === 'production'
+
+/** 微信凭证是否齐备（AppID 与 Secret 均非空）。 */
+export function isWechatConfigured(): boolean {
+  return Boolean(WECHAT_APPID && WECHAT_SECRET)
+}
+
+if (IS_PRODUCTION && !isWechatConfigured()) {
+  console.warn(
+    '[config] 生产环境未配置 WECHAT_APPID / WECHAT_SECRET：' +
+      '微信登录将返回 503（拒绝模拟身份），订阅消息推送将失败（AED 求助改走短信降级）。'
+  )
+}
 export const DB_PATH = process.env.DB_PATH || './data/jiujiaxia.db'
 export const PORT = parseInt(process.env.PORT || '3001', 10)
 

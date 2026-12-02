@@ -3,7 +3,7 @@ import { success, error, PushRegisterInput } from '../types'
 import { authMiddleware, AuthPayload } from '../middleware/auth'
 import { validate } from '../middleware/validate'
 import db, { get, all } from '../db'
-import { getWechatAccessToken } from '../services/pushService'
+import { getWechatAccessToken, WechatNotConfiguredError } from '../services/pushService'
 
 export const pushRouter = Router()
 
@@ -58,7 +58,16 @@ pushRouter.post('/send', authMiddleware, async (req, res) => {
       return res.json(success({ sent: 0, total: 0 }, '无活跃订阅，无推送发送'))
     }
 
-    const accessToken = await getWechatAccessToken()
+    // 生产未配置微信凭证 ⇒ 明确报「未配置」，不假报发送成功
+    let accessToken: string
+    try {
+      accessToken = await getWechatAccessToken()
+    } catch (e: unknown) {
+      if (e instanceof WechatNotConfiguredError) {
+        return res.status(503).json(error('推送未配置（缺少 WECHAT_APPID / WECHAT_SECRET）'))
+      }
+      throw e
+    }
     let sentCount = 0
 
     for (const sub of subscriptions) {

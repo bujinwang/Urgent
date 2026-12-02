@@ -1,4 +1,4 @@
-import { WECHAT_APPID, WECHAT_SECRET } from '../config'
+import { WECHAT_APPID, WECHAT_SECRET, IS_PRODUCTION } from '../config'
 import db, { all } from '../db'
 
 /**
@@ -15,7 +15,12 @@ export const PUSH_TEMPLATES = {
 
 export interface SendResult {
   ok: boolean
-  reason?: 'no_subscription' | 'send_failed' | 'exception'
+  /**
+   * `not_configured`：生产未配置微信凭证 ⇒ 推送能力整体不可用。
+   * 调用方（AED 求助）据此把投递标为 `failed` 并**走短信降级** ——
+   * 绝不能因为「mock 成功」而把未送达说成已送达。
+   */
+  reason?: 'no_subscription' | 'send_failed' | 'exception' | 'not_configured'
   errcode?: number
 }
 
@@ -36,9 +41,23 @@ interface PushSubscriptionLite {
   template_id: string
 }
 
-/** Get WeChat access_token (dev mock when no credentials configured). */
+/**
+ * 微信凭证缺失时抛出的错误（供调用方映射为「推送不可用」而非「发送失败」）。
+ *
+ * 生产环境**不得**返回 mock token：`dev_` token 会让发送分支假报成功，
+ * 于是 AED 求助的「推送失败 → 短信降级」永不触发（责任人**收不到任何通知**）。
+ */
+export class WechatNotConfiguredError extends Error {
+  constructor() {
+    super('微信推送未配置（缺少 WECHAT_APPID / WECHAT_SECRET）')
+    this.name = 'WechatNotConfiguredError'
+  }
+}
+
+/** Get WeChat access_token (dev mock **仅限非生产**且未配置凭证时). */
 export async function getWechatAccessToken(): Promise<string> {
   if (!WECHAT_APPID || !WECHAT_SECRET) {
+    if (IS_PRODUCTION) throw new WechatNotConfiguredError()
     console.log('[Push] 开发模式：模拟 access_token')
     return 'dev_access_token_' + Date.now()
   }
@@ -129,6 +148,11 @@ export async function sendPushToUser(
     if (sent > 0) return { ok: true }
     return { ok: false, reason: hadException ? 'exception' : 'send_failed', errcode: lastErrcode }
   } catch (err) {
+    if (err instanceof WechatNotConfiguredError) {
+      // 未配置 ≠ 发送失败：如实上报，让调用方走短信降级
+      console.error('[Push] 推送未配置（缺少 WECHAT_APPID / WECHAT_SECRET）')
+      return { ok: false, reason: 'not_configured' }
+    }
     console.error(`[Push] sendPushToUser 异常: ${(err as Error).message}`)
     return { ok: false, reason: 'exception' }
   }

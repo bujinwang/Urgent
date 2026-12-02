@@ -511,6 +511,7 @@ npm run admin:narrow -- --list                       # 3) 复核：标记应为�
 
 ### 11.2 后端环境变量
 ```
+WECHAT_APPID / WECHAT_SECRET     # 微信登录 + 订阅消息推送（上线必需，见下）
 ALIYUN_SMS_ACCESS_KEY_ID / ALIYUN_SMS_ACCESS_KEY_SECRET
 ALIYUN_SMS_SIGN_NAME / ALIYUN_SMS_TEMPLATE_CODE / ALIYUN_SMS_REGION   # region 默认 cn-hangzhou
 ALIYUN_SMS_REPORT_SECRET        # 回调验真；未配置则回调端点整体关闭（返 404）
@@ -524,6 +525,13 @@ ALIYUN_VOICE_DAILY_LIMIT        # 可选，默认 200
 > **对生产是错的** —— 生产 compose 的 `env_file` 只读根 `.env`，写错文件时短信/语音会**静默失效**。
 
 **任一 `ALIYUN_SMS_*` 缺失 ⇒ 短信功能整体关闭（不发起任何网络请求）**；语音同理（需 AK/SK + TTS code）。
+
+> ⚠️ **`WECHAT_APPID` / `WECHAT_SECRET` 生产缺失的后果（安全收敛 G，2026-12-01）**：
+> 模拟分支**只在非生产**生效。生产留空时 `POST /api/auth/wechat-login` 返回 **503**、
+> 订阅消息推送报「未配置」（AED 求助随之走短信降级）。
+> 修复前这里会**给任意 `code` 签发 `dev_<code>` 身份的业务令牌** —— 等同登录环节零鉴权；
+> 且推送假报「已送达」，使「推送失败 → 短信降级」永不触发（责任人收不到任何通知）。
+> 手机号登录（`/auth/login`、`/auth/register`）不依赖这两项，可用于过渡。
 
 ### 11.3 逐项验收
 | # | 操作 | 期望 |

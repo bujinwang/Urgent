@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import db, { get, all } from '../db'
 import { success, error, AuthRegisterInput, AuthLoginInput, AuthChangePasswordInput, AuthResetPasswordInput } from '../types'
-import { signToken, exchangeWechatCode, authMiddleware } from '../middleware/auth'
+import { signToken, exchangeWechatCode, authMiddleware, WechatNotConfiguredError } from '../middleware/auth'
 import type { AuthPayload } from '../middleware/auth'
 import { hashPassword, verifyPassword, isHashed } from '../services/password'
 import { validate } from '../middleware/validate'
@@ -77,8 +77,12 @@ authRouter.post('/wechat-login', async (req, res) => {
         rescueCount: user.rescue_count,
       },
     }, '登录成功'))
-  } catch (e: any) {
-    res.status(500).json(error(e.message || '服务器错误'))
+  } catch (e: unknown) {
+    // 生产未配置微信凭证 ⇒ 503（**绝不**回落到模拟身份签发令牌）
+    if (e instanceof WechatNotConfiguredError) {
+      return res.status(503).json(error('微信登录暂不可用，请使用手机号登录'))
+    }
+    res.status(500).json(error(e instanceof Error ? e.message : '服务器错误'))
   }
 })
 
