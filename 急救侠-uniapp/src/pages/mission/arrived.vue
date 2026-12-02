@@ -3,14 +3,14 @@
     <!-- 顶栏 -->
     <view class="arrived-appbar">
       <text class="arrived-back" @click="goHome">‹</text>
-      <text class="arrived-title">已到达</text>
+      <text class="arrived-title">{{ $t('mission.arrived.title') }}</text>
     </view>
 
     <!-- 成功标识 -->
     <view class="arrived-hero">
       <view class="arrived-check">✓</view>
-      <text class="arrived-headline">AED 已送达现场</text>
-      <text class="arrived-sub">立即配合按压手进行贴片与轮替</text>
+      <text class="arrived-headline">{{ $t('mission.arrived.headline') }}</text>
+      <text class="arrived-sub">{{ $t('mission.arrived.sub') }}</text>
     </view>
 
     <!-- 操作指引卡片 -->
@@ -19,9 +19,9 @@
       <view class="arrived-card">
         <view class="arrived-card-num">1</view>
         <view class="arrived-card-body">
-          <text class="arrived-card-title">贴电极片</text>
-          <text class="arrived-card-desc">一片右胸上方 · 一片左侧腋下</text>
-          <text class="arrived-card-note">AED 自动开机，按语音提示操作</text>
+          <text class="arrived-card-title">{{ $t('mission.arrived.patchTitle') }}</text>
+          <text class="arrived-card-desc">{{ $t('mission.arrived.patchDesc') }}</text>
+          <text class="arrived-card-note">{{ $t('mission.arrived.patchNote') }}</text>
         </view>
       </view>
 
@@ -29,9 +29,9 @@
       <view class="arrived-card">
         <view class="arrived-card-num">2</view>
         <view class="arrived-card-body">
-          <text class="arrived-card-title">2 分钟后准备轮替</text>
-          <text class="arrived-card-desc">告诉按压手"不要停，保持节奏"</text>
-          <text class="arrived-card-note">利用分析心律间隙快速切换</text>
+          <text class="arrived-card-title">{{ $t('mission.arrived.rotateTitle') }}</text>
+          <text class="arrived-card-desc">{{ $t('mission.arrived.rotateDesc') }}</text>
+          <text class="arrived-card-note">{{ $t('mission.arrived.rotateNote') }}</text>
         </view>
       </view>
 
@@ -39,26 +39,28 @@
       <view class="arrived-card">
         <view class="arrived-card-num">3</view>
         <view class="arrived-card-body">
-          <text class="arrived-card-title">持续监护至 120 到达</text>
-          <text class="arrived-card-desc">记录按压轮替时间与 AED 电击次数</text>
-          <text class="arrived-card-note">预计 120 还需 5 分钟到达</text>
+          <text class="arrived-card-title">{{ $t('mission.arrived.monitorTitle') }}</text>
+          <text class="arrived-card-desc">{{ $t('mission.arrived.monitorDesc') }}</text>
+          <text class="arrived-card-note">{{ $t('mission.arrived.monitorNote') }}</text>
         </view>
       </view>
     </view>
 
     <!-- 操作按钮 -->
     <view class="arrived-actions">
-      <view class="arrived-btn-primary" @click="goAedDetail">查看 AED 操作指引</view>
-      <view class="arrived-btn-secondary" @click="goHome">结束服务并返回</view>
+      <view class="arrived-btn-primary" @click="goAedDetail">{{ $t('mission.arrived.viewAed') }}</view>
+      <view class="arrived-btn-secondary" @click="goHome">{{ $t('mission.arrived.endService') }}</view>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
 import { onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useTaskStore } from '@/stores/task'
 import { voice } from '@/utils/voice'
 
+const { tm } = useI18n()
 const taskStore = useTaskStore()
 
 /**
@@ -78,10 +80,11 @@ function goAedDetail() {
 }
 
 onMounted(() => {
+  const texts = tm('mission.arrived.voice') as string[]
   voice.speakSequence([
-    { text: '已到达现场', rate: 1.05, pause: 400 },
-    { text: '告诉按压手：继续按压，我来贴片', rate: 1.2, pitch: 1.1, pause: 800 },
-    { text: '揭开 A E D 盖子，按语音提示贴电极片', rate: 1.05 },
+    { text: texts[0] ?? '', rate: 1.05, pause: 400 },
+    { text: texts[1] ?? '', rate: 1.2, pitch: 1.1, pause: 800 },
+    { text: texts[2] ?? '', rate: 1.05 },
   ])
 })
 </script>

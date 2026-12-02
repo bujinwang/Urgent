@@ -5,7 +5,7 @@
       <text class="running-back" @click="cancelMission">‹</text>
       <view class="running-tag">
         <view class="running-tag-dot" />
-        <text>前往现场</text>
+        <text>{{ $t('mission.running.goToScene') }}</text>
       </view>
     </view>
 
@@ -13,7 +13,7 @@
     <view class="running-map">
       <view class="running-map-grid" />
       <!-- 定点 Pin -->
-      <view class="running-pin me" :style="markerStyle">你</view>
+      <view class="running-pin me" :style="markerStyle">{{ $t('mission.you') }}</view>
       <view class="running-pin aed-pin">⚡</view>
       <view class="running-pin sos-pin">SOS</view>
       <!-- SVG 路径线 -->
@@ -27,12 +27,12 @@
     <view class="running-stats">
       <view class="running-stat">
         <text class="running-stat-value">{{ displayDistance }}m</text>
-        <text class="running-stat-label">剩余距离</text>
+        <text class="running-stat-label">{{ $t('mission.running.remain') }}</text>
       </view>
       <view class="running-stat-divider" />
       <view class="running-stat">
         <text class="running-stat-value">{{ displayTime }}</text>
-        <text class="running-stat-label">预计到达</text>
+        <text class="running-stat-label">{{ $t('mission.running.eta') }}</text>
       </view>
     </view>
 
@@ -43,29 +43,31 @@
 
     <!-- 底部操作 -->
     <view class="running-actions">
-      <view class="running-btn-cancel" @click="cancelMission">放弃任务 · 转给他人</view>
+      <view class="running-btn-cancel" @click="cancelMission">{{ $t('mission.running.cancel') }}</view>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useTaskStore } from '@/stores/task'
 import { voice } from '@/utils/voice'
 
+const { t, tm } = useI18n()
 const taskStore = useTaskStore()
 
 const distance = ref(240)
 const timeRemaining = ref(100)
-const voiceTip = ref('已接受任务 · 请保持步伐')
+const voiceTip = ref(t('mission.running.voiceTipStart'))
 let timer: number | null = null
 
 const displayDistance = computed(() => Math.max(0, distance.value))
 const displayTime = computed(() => {
-  const t = Math.max(0, timeRemaining.value)
-  const min = Math.floor(t / 60)
-  const sec = t % 60
-  return min > 0 ? `${min} 分 ${sec} 秒` : `${sec} 秒`
+  const total = Math.max(0, timeRemaining.value)
+  const min = Math.floor(total / 60)
+  const sec = total % 60
+  return min > 0 ? t('mission.running.remainMinSec', { min, sec }) : t('mission.running.remainSec', { sec })
 })
 
 /** marker 沿两段路径移动：(12%,55%) → (42%,30%) → (92%,60%) */
@@ -100,14 +102,14 @@ function tick() {
 
   // 里程碑语音
   if (distance.value <= 180 && distance.value > 174) {
-    voiceTip.value = '继续保持步伐，距离现场 180 米'
-    voice.speak('继续保持步伐，距离现场 180 米', { rate: 1.1 })
+    voiceTip.value = t('mission.running.voice180')
+    voice.speak(t('mission.running.voice180'), { rate: 1.1 })
   } else if (distance.value <= 120 && distance.value > 114) {
-    voiceTip.value = '还有 120 米，准备好贴 AED 电极片'
-    voice.speak('还有 120 米，准备好贴 A E D 电极片，并在两分钟后轮替', { rate: 1.05 })
+    voiceTip.value = t('mission.running.voice120')
+    voice.speak(t('mission.running.speak120'), { rate: 1.05 })
   } else if (distance.value <= 30 && distance.value > 24) {
-    voiceTip.value = '即将到达现场！大声喊：继续按压，我来贴片'
-    voice.speak('即将到达现场，请大声喊：继续按压，我来贴片', { rate: 1.2, pitch: 1.1 })
+    voiceTip.value = t('mission.running.voiceArrive')
+    voice.speak(t('mission.running.speakArrive'), { rate: 1.2, pitch: 1.1 })
   } else if (distance.value <= 0) {
     voiceTip.value = ''
   }
@@ -123,21 +125,24 @@ function stopTimer() {
 }
 
 function startVoiceGuide() {
-  voice.speakSequence([
-    { text: '已接受任务', rate: 1.05, pause: 200 },
-    { text: '请保持步伐', rate: 1.1, pitch: 1.05, pause: 800 },
-    { text: '现在边跑边听', rate: 1.05, pause: 400 },
-    { text: '我会告诉您 AED 怎么用，以及什么时候轮替', rate: 1.05, pause: 1200 },
-    { text: '揭开盖子', rate: 1.1, pause: 200 },
-    { text: 'AED 自动开机', rate: 1.1, pause: 800 },
-    { text: '电极片', rate: 1.1, pause: 100 },
-    { text: '一片贴右胸上方', rate: 1.05, pause: 200 },
-    { text: '一片贴左侧腋下', rate: 1.05, pause: 1000 },
-    { text: '到现场后', rate: 1.05, pause: 200 },
-    { text: '告诉压缩手', rate: 1.05, pause: 200 },
-    { text: '继续按压不要停，我来贴片！', rate: 1.2, pitch: 1.1, pause: 800 },
-    { text: '两分钟后准备轮替压缩', rate: 1.05 },
-  ])
+  // 文案在调用时取（不在 setup 顶层），避免语言冻结。
+  const texts = tm('mission.running.tutorial') as string[]
+  const cfg = [
+    { rate: 1.05, pause: 200 },
+    { rate: 1.1, pitch: 1.05, pause: 800 },
+    { rate: 1.05, pause: 400 },
+    { rate: 1.05, pause: 1200 },
+    { rate: 1.1, pause: 200 },
+    { rate: 1.1, pause: 800 },
+    { rate: 1.1, pause: 100 },
+    { rate: 1.05, pause: 200 },
+    { rate: 1.05, pause: 1000 },
+    { rate: 1.05, pause: 200 },
+    { rate: 1.05, pause: 200 },
+    { rate: 1.2, pitch: 1.1, pause: 800 },
+    { rate: 1.05 },
+  ]
+  voice.speakSequence(cfg.map((c, i) => ({ ...c, text: texts[i] ?? '' })))
 }
 
 /**
@@ -151,7 +156,7 @@ function cancelMission() {
   voice.stop()
   taskStore.abandonMission()
   taskStore.finishMission()
-  uni.showToast({ title: '已转给其他志愿者', icon: 'none' })
+  uni.showToast({ title: t('mission.running.toastDeclined'), icon: 'none' })
   setTimeout(() => {
     uni.switchTab({ url: '/pages/home/index' })
   }, 600)

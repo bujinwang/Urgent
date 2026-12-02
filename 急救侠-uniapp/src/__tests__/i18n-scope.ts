@@ -30,6 +30,9 @@ import path from 'node:path'
  */
 export const SCOPE_FILES = [
   'src/pages/rescue/index.vue',
+  'src/pages/mission/index.vue',
+  'src/pages/mission/running.vue',
+  'src/pages/mission/arrived.vue',
   'src/pages/guide/index.vue',
   'src/pages/aed/index.vue',
   'src/pages/aed/MapCanvas.vue',

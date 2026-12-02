@@ -869,6 +869,95 @@ export default {
    * 与页首「演习模式 · 不会真实发送给 120」自相矛盾，且会让人误以为 120 已收到。
    * 现统一为「仅上传至平台，不会发送给 120」并显式提示拨打 120。
    */
+  /**
+   * `pages/mission/*` —— 急救任务主流程（接单 / 前往 / 到达）。
+   * ⚠️ 安全文案：原任务页写「已远程开柜」——产品约束明确**禁止**"远程开锁/已开锁"
+   * （无硬件对接，是不实承诺）；已改为"到达后按提示取用"。
+   * 「120 预计 8 分钟到」也是编造 ETA，改为"以调度为准"。
+   */
+  mission: {
+    title: '紧急任务',
+    countdown: '倒计时 {n}s',
+    squad: '小队 {filled}/{needed}：',
+    role: { compress: '按压', aed: '你·AED', record: '记录' },
+    you: '你',
+    path: {
+      takeAed: '取 AED（{d}m）',
+      retrieve: '到达后按提示取用',
+      deliver: '送现场（{d}m）',
+    },
+    scene: { rotate: '每 2 分钟轮替', eta: '120 到场时间以调度为准' },
+    accept: '接受 · 立即出发',
+    decline: '无法前往，转给他人',
+    confirm: {
+      title: '任务确认',
+      warnTitle: '责任与义务确认',
+      warnText: '这是一个<strong>真实</strong>的急救任务。恶意抢单、虚假响应将导致救援资源浪费，情节严重者将承担法律责任及治安处罚。',
+      recordsTitle: '系统将记录并开启：',
+      recGps: '您的实时地理位置 (GPS)',
+      recTimestamps: 'AED 取用、到场与电击时间戳',
+      recSquad: '小队分工、轮替与现场记录同步',
+      disclaimer: '点击"确认前往"即代表您接受 AED 准备/轮替角色并承诺尽力施救',
+      cancel: '取消',
+      go: '确认前往',
+    },
+    headline: {
+      cpr: '❤ 心脏骤停，CPR 进行中',
+      aed: '⚡ 需要 AED 支援',
+      assist: '🆘 需要急救协助',
+      fallback: '❤ 心脏骤停，CPR 进行中',
+    },
+    desc: { fallback: '80m 取设备 → 280m 送现场', route: '{aed}m 取设备 → {scene}m 送现场' },
+    type: { cpr: 'CPR 协作 · 携带 AED', aed: '取 AED · 送到现场', assist: '协助救援现场', fallback: '紧急任务' },
+    sceneAddressFallback: '事发地点',
+    toastAccepted: '任务已接受 · 开始导航',
+    toastDeclined: '已转给其他志愿者',
+
+    /** `pages/mission/running.vue` */
+    running: {
+      goToScene: '前往现场',
+      remain: '剩余距离',
+      eta: '预计到达',
+      cancel: '放弃任务 · 转给他人',
+      voiceTipStart: '已接受任务 · 请保持步伐',
+      voice180: '继续保持步伐，距离现场 180 米',
+      voice120: '还有 120 米，准备好贴 AED 电极片',
+      voiceArrive: '即将到达现场！大声喊：继续按压，我来贴片',
+      speak120: '还有 120 米，准备好贴 A E D 电极片，并在两分钟后轮替',
+      speakArrive: '即将到达现场，请大声喊：继续按压，我来贴片',
+      remainMinSec: '{min} 分 {sec} 秒',
+      remainSec: '{sec} 秒',
+      toastDeclined: '已转给其他志愿者',
+      /** 语音教学逐句（顺序固定，与页面 rate/pause 配置按下标对应）。 */
+      tutorial: [
+        '已接受任务', '请保持步伐', '现在边跑边听',
+        '我会告诉您 AED 怎么用，以及什么时候轮替',
+        '揭开盖子', 'AED 自动开机', '电极片',
+        '一片贴右胸上方', '一片贴左侧腋下', '到现场后',
+        '告诉压缩手', '继续按压不要停，我来贴片！', '两分钟后准备轮替压缩',
+      ],
+    },
+
+    /** `pages/mission/arrived.vue` */
+    arrived: {
+      title: '已到达',
+      headline: 'AED 已送达现场',
+      sub: '立即配合按压手进行贴片与轮替',
+      patchTitle: '贴电极片',
+      patchDesc: '一片右胸上方 · 一片左侧腋下',
+      patchNote: 'AED 自动开机，按语音提示操作',
+      rotateTitle: '2 分钟后准备轮替',
+      rotateDesc: '告诉按压手"不要停，保持节奏"',
+      rotateNote: '利用分析心律间隙快速切换',
+      monitorTitle: '持续监护至 120 到达',
+      monitorDesc: '记录按压轮替时间与 AED 电击次数',
+      monitorNote: '120 到场时间以调度为准',
+      viewAed: '查看 AED 操作指引',
+      endService: '结束服务并返回',
+      voice: ['已到达现场', '告诉按压手：继续按压，我来贴片', '揭开 A E D 盖子，按语音提示贴电极片'],
+    },
+  },
+
   /** `pages/home/index.vue` —— 首页（2026-12-02 全站巡检：原 41 处硬编码中文）。 */
   home: {
     appName: '急救侠',

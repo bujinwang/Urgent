@@ -3,14 +3,14 @@
     <!-- 顶栏 -->
     <view class="mission-appbar">
       <text class="mission-back" @click="goBack">‹</text>
-      <text class="mission-title">紧急任务</text>
+      <text class="mission-title">{{ $t('mission.title') }}</text>
     </view>
 
     <!-- 紧急标识 + 倒计时 -->
     <view class="mission-tag-row">
       <view class="mission-tag">
         <view class="mission-tag-dot" />
-        <text>倒计时 {{ countdown }}s</text>
+        <text>{{ $t('mission.countdown', { n: countdown }) }}</text>
       </view>
     </view>
 
@@ -19,17 +19,17 @@
       <text class="mission-main-headline">{{ taskHeadline }}</text>
       <text class="mission-main-desc">{{ taskDesc }}</text>
       <view class="mission-squad-line">
-        <text>小队 {{ squadFilled }}/{{ squadNeeded }}：</text>
-        <text class="squad-role compress">按压</text>
-        <text class="squad-role aed">你·AED</text>
-        <text class="squad-role record">记录</text>
+        <text>{{ $t('mission.squad', { filled: squadFilled, needed: squadNeeded }) }}</text>
+        <text class="squad-role compress">{{ $t('mission.role.compress') }}</text>
+        <text class="squad-role aed">{{ $t('mission.role.aed') }}</text>
+        <text class="squad-role record">{{ $t('mission.role.record') }}</text>
       </view>
     </view>
 
     <!-- 任务地图示意 -->
     <view class="mission-map">
       <view class="mission-map-grid" />
-      <view class="mission-map-pin me">你</view>
+      <view class="mission-map-pin me">{{ $t('mission.you') }}</view>
       <view class="mission-map-pin aed-pin">⚡</view>
       <view class="mission-map-pin sos-pin">SOS</view>
       <svg class="mission-map-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -40,68 +40,65 @@
 
     <!-- 路径：压缩为一行 -->
     <view class="mission-path-compact">
-      <text class="path-dot step-1">1</text><text>取 AED（{{ aedDistance }}m）</text>
+      <text class="path-dot step-1">1</text><text>{{ $t('mission.path.takeAed', { d: aedDistance }) }}</text>
       <text class="path-arrow">→</text>
-      <text class="path-dot step-2">2</text><text>已远程开柜</text>
+      <!-- 产品约束：禁止"远程开锁/已开锁"——无硬件对接。 -->
+      <text class="path-dot step-2">2</text><text>{{ $t('mission.path.retrieve') }}</text>
       <text class="path-arrow">→</text>
-      <text class="path-dot step-3">3</text><text>送现场（{{ sceneDistance }}m）</text>
+      <text class="path-dot step-3">3</text><text>{{ $t('mission.path.deliver', { d: sceneDistance }) }}</text>
     </view>
 
     <!-- 现场摘要：只保留关键 3 条 -->
     <view class="mission-scene">
       <text class="mission-scene-item">📍 {{ sceneAddress }}</text>
       <text class="mission-scene-item">{{ sceneType }}</text>
-      <text class="mission-scene-item">⏱ 每 2 分钟轮替 · 📞 120 预计 8 分钟到</text>
+      <text class="mission-scene-item">⏱ {{ $t('mission.scene.rotate') }} · 📞 {{ $t('mission.scene.eta') }}</text>
     </view>
 
     <!-- 操作按钮 -->
     <view class="mission-actions">
-      <view class="mission-btn-accept" @click="showConfirmSheet">接受 · 立即出发</view>
-      <view class="mission-btn-decline" @click="declineMission">无法前往，转给他人</view>
+      <view class="mission-btn-accept" @click="showConfirmSheet">{{ $t('mission.accept') }}</view>
+      <view class="mission-btn-decline" @click="declineMission">{{ $t('mission.decline') }}</view>
     </view>
 
     <!-- === 责任确认弹层 === -->
-    <BottomSheet :visible="confirmVisible" dark title="任务确认" @close="confirmVisible = false">
+    <BottomSheet :visible="confirmVisible" dark :title="$t('mission.confirm.title')" @close="confirmVisible = false">
       <view class="confirm-body">
         <!-- 责任与义务 -->
         <view class="confirm-warn-box">
           <view class="confirm-warn-header">
             <text>⚠️</text>
-            <text class="confirm-warn-title">责任与义务确认</text>
+            <text class="confirm-warn-title">{{ $t('mission.confirm.warnTitle') }}</text>
           </view>
-          <text class="confirm-warn-text">
-            这是一个<strong>真实</strong>的急救任务。恶意抢单、虚假响应将导致救援资源浪费，情节严重者将承担法律责任及治安处罚。
-          </text>
+          <text class="confirm-warn-text" v-html="$t('mission.confirm.warnText')" />
         </view>
 
         <!-- 系统将记录 -->
         <view class="confirm-records">
-          <text class="confirm-records-title">系统将记录并开启：</text>
+          <text class="confirm-records-title">{{ $t('mission.confirm.recordsTitle') }}</text>
           <view class="confirm-records-list">
             <view class="confirm-record-item">
               <text class="confirm-record-check">✓</text>
-              <text>您的实时地理位置 (GPS)</text>
+              <text>{{ $t('mission.confirm.recGps') }}</text>
             </view>
             <view class="confirm-record-item">
               <text class="confirm-record-check">✓</text>
-              <text>AED 取用、到场与电击时间戳</text>
+              <text>{{ $t('mission.confirm.recTimestamps') }}</text>
             </view>
             <view class="confirm-record-item">
               <text class="confirm-record-check">✓</text>
-              <text>小队分工、轮替与现场记录同步</text>
+              <text>{{ $t('mission.confirm.recSquad') }}</text>
             </view>
           </view>
         </view>
 
         <!-- 免责声明 -->
-        <text class="confirm-disclaimer">
-          点击"确认前往"即代表您接受 AED 准备/轮替角色并承诺尽力施救
-        </text>
+        <text class="confirm-disclaimer">{{ $t('mission.confirm.disclaimer') }}</text>
 
         <!-- 按钮 -->
         <view class="confirm-buttons">
-          <view class="confirm-btn-cancel" @click="confirmVisible = false">取消</view>
-          <view class="confirm-btn-go" @click="acceptAndGo">确认前往</view>
+          <view class="confirm-btn-cancel" @click="confirmVisible = false">{{ $t('mission.confirm.cancel') }}</view>
+          <view class="confirm-btn-go" @click="acceptAndGo">{{ $t('mission.confirm.go') }}</view>
         </view>
       </view>
     </BottomSheet>
@@ -110,8 +107,11 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useTaskStore } from '@/stores/task'
 import BottomSheet from '@/components/BottomSheet/index.vue'
+
+const { t } = useI18n()
 
 const taskStore = useTaskStore()
 
@@ -129,32 +129,27 @@ const aedDistance = computed(() => {
 const sceneDistance = computed(() => task.value?.distance ?? 280)
 
 const taskHeadline = computed(() => {
-  const map: Record<string, string> = {
-    cpr: 'CPR 协作 · 携带 AED',
-    aed: '取 AED · 送到现场',
-    assist: '协助救援现场',
-  }
-  return task.value ? (map[task.value.type] || '紧急任务') : '取 AED · 送到现场'
+  const type = task.value?.type
+  if (!type) return t('mission.type.aed')
+  const key = `mission.type.${type}`
+  const label = t(key)
+  return label === key ? t('mission.type.fallback') : label
 })
 
 const taskDesc = computed(() => {
-  if (!task.value) return '80m 取设备 → 280m 送现场'
-  const aed = aedDistance.value
-  const scene = sceneDistance.value
-  return `${aed}m 取设备 → ${scene}m 送现场`
+  if (!task.value) return t('mission.desc.fallback')
+  return t('mission.desc.route', { aed: aedDistance.value, scene: sceneDistance.value })
 })
 
 const squadFilled = computed(() => task.value?.volunteersResponded ?? 3)
 const squadNeeded = computed(() => task.value?.volunteersNeeded ?? 3)
-const sceneAddress = computed(() => task.value?.address ?? '事发地点')
+const sceneAddress = computed(() => task.value?.address ?? t('mission.sceneAddressFallback'))
 const sceneType = computed(() => {
-  if (!task.value) return '❤ 心脏骤停，CPR 进行中'
-  const map: Record<string, string> = {
-    cpr: '❤ 心脏骤停，CPR 进行中',
-    aed: '⚡ 需要 AED 支援',
-    assist: '🆘 需要急救协助',
-  }
-  return map[task.value.type] || '❤ 心脏骤停，CPR 进行中'
+  const type = task.value?.type
+  if (!type) return t('mission.headline.fallback')
+  const key = `mission.headline.${type}`
+  const label = t(key)
+  return label === key ? t('mission.headline.fallback') : label
 })
 
 const initialCountdown = computed(() => {
@@ -189,7 +184,7 @@ function showConfirmSheet() {
 function acceptAndGo() {
   confirmVisible.value = false
   taskStore.acceptMission()
-  uni.showToast({ title: '任务已接受 · 开始导航', icon: 'success' })
+  uni.showToast({ title: t('mission.toastAccepted'), icon: 'success' })
   setTimeout(() => {
     uni.navigateTo({ url: '/pages/mission/running' })
   }, 600)
@@ -204,7 +199,7 @@ function acceptAndGo() {
  */
 function declineMission() {
   taskStore.finishMission()
-  uni.showToast({ title: '已转给其他志愿者', icon: 'none' })
+  uni.showToast({ title: t('mission.toastDeclined'), icon: 'none' })
   setTimeout(() => {
     uni.switchTab({ url: '/pages/home/index' })
   }, 600)

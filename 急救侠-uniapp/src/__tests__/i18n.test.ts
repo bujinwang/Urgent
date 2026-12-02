@@ -173,6 +173,9 @@ describe('静态扫描：范围清单内不得出现未定义 / 裸 key', () => 
   /** F2 范围清单（设计 §2）。**新增在范围内的文件必须加到这里**，否则扫描会漏。 */
   const SCOPE_FILES = [
     'src/pages/rescue/index.vue',
+    'src/pages/mission/index.vue',
+    'src/pages/mission/running.vue',
+    'src/pages/mission/arrived.vue',
     'src/pages/guide/index.vue',
     'src/pages/aed/index.vue',
     'src/pages/aed/detail.vue',
