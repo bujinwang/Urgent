@@ -36,8 +36,9 @@ export interface AedLifecycle {
   auditLog: AedAuditEvent[]; certifications: AedCert[]
 }
 
-export async function fetchMyAeds(userId: string): Promise<any[]> {
-  return request({ url: `/aed/mine?userId=${userId}` })
+/** 我名下的 AED —— 身份由**令牌**决定（后端不再接受 `?userId=`）。 */
+export async function fetchMyAeds(): Promise<any[]> {
+  return request({ url: '/aed/mine' })
 }
 
 export async function fetchAedLifecycle(aedId: string): Promise<AedLifecycle> {

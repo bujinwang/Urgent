@@ -43,13 +43,12 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { useAedMgrStore } from '@/stores/aed-mgr'
-import { useUserStore } from '@/stores/user'
 
 const mgrStore = useAedMgrStore()
-const userStore = useUserStore()
 
 onMounted(() => {
-  mgrStore.loadMyAeds(userStore.profile.id)
+  // 身份由令牌决定（后端不再接受 ?userId=）
+  mgrStore.loadMyAeds()
 })
 
 function openDetail(aed: any) {

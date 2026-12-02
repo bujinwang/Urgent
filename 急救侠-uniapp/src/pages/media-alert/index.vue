@@ -3,35 +3,35 @@
     <!-- 演习横幅 -->
     <view class="alert-banner">
       <text class="alert-banner-icon">⚠️</text>
-      <text class="alert-banner-text">演习模式 · 不会真实发送给 120</text>
+      <text class="alert-banner-text">{{ $t('mediaAlert.banner') }}</text>
     </view>
 
     <!-- 顶栏 -->
     <view class="alert-appbar">
       <text class="alert-back" @click="goBack">‹</text>
-      <text class="alert-title">图片视频报警</text>
+      <text class="alert-title">{{ $t('mediaAlert.title') }}</text>
     </view>
 
     <!-- ===== 阶段 1：空状态（idle） ===== -->
     <template v-if="store.phase === 'idle'">
       <view class="alert-empty">
         <text class="alert-empty-icon">📸</text>
-        <text class="alert-empty-title">拍照或录像</text>
-        <text class="alert-empty-sub">记录现场情况，帮助 120 提前判断</text>
+        <text class="alert-empty-title">{{ $t('mediaAlert.idleTitle') }}</text>
+        <text class="alert-empty-sub">{{ $t('mediaAlert.idleSub') }}</text>
       </view>
       <!-- 操作按钮 -->
       <view class="alert-media-btns">
         <view class="alert-media-btn" @click="takePhoto">
           <text class="alert-media-btn-icon">📷</text>
-          <text class="alert-media-btn-label">拍照</text>
+          <text class="alert-media-btn-label">{{ $t('mediaAlert.takePhoto') }}</text>
         </view>
         <view class="alert-media-btn" @click="pickFromGallery">
           <text class="alert-media-btn-icon">🖼</text>
-          <text class="alert-media-btn-label">选图片</text>
+          <text class="alert-media-btn-label">{{ $t('mediaAlert.pickImage') }}</text>
         </view>
         <view class="alert-media-btn" @click="recordVideo">
           <text class="alert-media-btn-icon">🎬</text>
-          <text class="alert-media-btn-label">录像</text>
+          <text class="alert-media-btn-label">{{ $t('mediaAlert.recordVideo') }}</text>
         </view>
       </view>
     </template>
@@ -66,8 +66,8 @@
       <!-- 发送按钮 -->
       <view class="alert-send-wrap">
         <view class="alert-send-btn" @click="store.startUpload()">
-          <text>📤 发送给 120 急救中心</text>
-          <text class="alert-send-count">（{{ store.fileCount }} 个文件）</text>
+          <text>📤 {{ $t('mediaAlert.send') }}</text>
+          <text class="alert-send-count">{{ $t('mediaAlert.sendCount', { n: store.fileCount }) }}</text>
         </view>
       </view>
     </template>
@@ -77,7 +77,7 @@
       <view class="upload-section">
         <!-- 总体进度 -->
         <view class="upload-global">
-          <text class="upload-global-label">正在上传至 120 急救中心…</text>
+          <text class="upload-global-label">{{ $t('mediaAlert.uploading') }}</text>
           <view class="upload-progress-bar">
             <view class="upload-progress-fill" :style="{ width: store.overallProgress + '%' }" />
           </view>
@@ -97,12 +97,12 @@
               <video v-else :src="item.path" />
             </view>
             <view class="upload-file-body">
-              <text class="upload-file-name">{{ item.type === 'image' ? '图片' : '视频' }} {{ i + 1 }}</text>
+              <text class="upload-file-name">{{ item.type === 'image' ? $t('mediaAlert.fileImage') : $t('mediaAlert.fileVideo') }} {{ i + 1 }}</text>
               <text class="upload-file-status">
-                <template v-if="item.uploadStatus === 'uploading'">上传中 {{ item.uploadProgress }}%</template>
-                <template v-else-if="item.uploadStatus === 'done'">✅ 已上传</template>
-                <template v-else-if="item.uploadStatus === 'failed'">❌ 失败</template>
-                <template v-else>等待中</template>
+                <template v-if="item.uploadStatus === 'uploading'">{{ $t('mediaAlert.uploadingPct', { n: item.uploadProgress }) }}</template>
+                <template v-else-if="item.uploadStatus === 'done'">{{ $t('mediaAlert.uploaded') }}</template>
+                <template v-else-if="item.uploadStatus === 'failed'">{{ $t('mediaAlert.failed') }}</template>
+                <template v-else>{{ $t('mediaAlert.waiting') }}</template>
               </text>
               <!-- 迷你进度条 -->
               <view v-if="item.uploadStatus === 'uploading'" class="upload-file-minib">
@@ -119,35 +119,35 @@
       <view class="result-section">
         <view class="result-hero">
           <text class="result-hero-icon">✅</text>
-          <text class="result-hero-title">发送成功</text>
-          <text class="result-hero-sub">文件已送达 120 急救中心</text>
+          <text class="result-hero-title">{{ $t('mediaAlert.successTitle') }}</text>
+          <text class="result-hero-sub">{{ $t('mediaAlert.successSub') }}</text>
         </view>
 
         <view class="result-card">
           <view class="result-row">
-            <text class="result-label">上传文件</text>
+            <text class="result-label">{{ $t('mediaAlert.filesLabel') }}</text>
             <text class="result-value">{{ store.okCount }} / {{ store.fileCount }}</text>
           </view>
           <view class="result-row" v-if="store.result?.reportId">
-            <text class="result-label">报告编号</text>
+            <text class="result-label">{{ $t('mediaAlert.reportId') }}</text>
             <text class="result-value result-mono">{{ store.result?.reportId }}</text>
           </view>
           <view class="result-row">
-            <text class="result-label">状态</text>
-            <text class="result-value result-green">已接收</text>
+            <text class="result-label">{{ $t('mediaAlert.statusLabel') }}</text>
+            <text class="result-value result-green">{{ $t('mediaAlert.received') }}</text>
           </view>
         </view>
 
         <view class="result-tips">
-          <text class="result-tip-title">📋 接下来</text>
-          <text class="result-tip-item">• 120 调度员正在查看您发送的现场信息</text>
-          <text class="result-tip-item">• 急救人员将根据图片/视频提前做好准备</text>
-          <text class="result-tip-item">• 请保持手机畅通，调度员可能回拨确认</text>
+          <text class="result-tip-title">{{ $t('mediaAlert.nextTitle') }}</text>
+          <text class="result-tip-item">{{ $t('mediaAlert.next1') }}</text>
+          <text class="result-tip-item">{{ $t('mediaAlert.next2') }}</text>
+          <text class="result-tip-item">{{ $t('mediaAlert.next3') }}</text>
         </view>
 
         <view class="result-actions">
           <view class="result-btn result-btn-reset" @click="store.reset()">
-            <text>📸 重新发送</text>
+            <text>{{ $t('mediaAlert.resend') }}</text>
           </view>
         </view>
       </view>
@@ -158,27 +158,27 @@
       <view class="result-section">
         <view class="result-hero result-hero-error">
           <text class="result-hero-icon">{{ store.okCount > 0 ? '⚠️' : '❌' }}</text>
-          <text class="result-hero-title">{{ store.okCount > 0 ? '部分发送成功' : '发送失败' }}</text>
-          <text class="result-hero-sub">{{ store.result?.message || '网络异常，请重试' }}</text>
+          <text class="result-hero-title">{{ store.okCount > 0 ? $t('mediaAlert.partialSuccess') : $t('mediaAlert.failedTitle') }}</text>
+          <text class="result-hero-sub">{{ store.result?.message || $t('mediaAlert.networkError') }}</text>
         </view>
 
         <view class="result-card">
           <view class="result-row">
-            <text class="result-label">成功</text>
+            <text class="result-label">{{ $t('mediaAlert.successLabel') }}</text>
             <text class="result-value result-green">{{ store.okCount }}</text>
           </view>
           <view class="result-row">
-            <text class="result-label">失败</text>
+            <text class="result-label">{{ $t('mediaAlert.failLabel') }}</text>
             <text class="result-value result-red">{{ store.failCount }}</text>
           </view>
         </view>
 
         <view class="result-actions">
           <view class="result-btn result-btn-retry" @click="store.retryFailed()">
-            <text>🔄 重试失败文件</text>
+            <text>{{ $t('mediaAlert.retryFailed') }}</text>
           </view>
           <view class="result-btn result-btn-reset" @click="store.reset()">
-            <text>📸 重新选择</text>
+            <text>{{ $t('mediaAlert.reselect') }}</text>
           </view>
         </view>
       </view>
@@ -186,17 +186,19 @@
 
     <!-- 底部提示（仅在 idle/ready 阶段显示） -->
     <view class="alert-tips" v-if="store.phase === 'idle' || store.phase === 'ready'">
-      <text class="alert-tip-title">📋 建议拍摄内容</text>
-      <text class="alert-tip-item">• 患者整体状态与体位</text>
-      <text class="alert-tip-item">• 现场环境（路标、门牌等方便定位）</text>
-      <text class="alert-tip-item">• 已采取的急救措施</text>
+      <text class="alert-tip-title">{{ $t('mediaAlert.tipTitle') }}</text>
+      <text class="alert-tip-item">{{ $t('mediaAlert.tip1') }}</text>
+      <text class="alert-tip-item">{{ $t('mediaAlert.tip2') }}</text>
+      <text class="alert-tip-item">{{ $t('mediaAlert.tip3') }}</text>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
 import { useMediaAlertStore } from '@/stores/media-alert'
+import { useI18n } from 'vue-i18n'
 
+const { t } = useI18n()
 const store = useMediaAlertStore()
 
 function goBack() {
@@ -212,7 +214,7 @@ function takePhoto() {
       store.addMedia(paths)
     },
     fail: () => {
-      uni.showToast({ title: '演习模式 · 相机权限未开启', icon: 'none' })
+      uni.showToast({ title: t('mediaAlert.toastCameraDenied'), icon: 'none' })
     },
   })
 }
@@ -236,7 +238,7 @@ function recordVideo() {
       store.addMedia([{ type: 'video' as const, path: res.tempFilePath }])
     },
     fail: () => {
-      uni.showToast({ title: '演习模式 · 相机权限未开启', icon: 'none' })
+      uni.showToast({ title: t('mediaAlert.toastCameraDenied'), icon: 'none' })
     },
   })
 }

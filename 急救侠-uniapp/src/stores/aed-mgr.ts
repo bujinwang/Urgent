@@ -24,9 +24,9 @@ export const useAedMgrStore = defineStore('aedMgr', () => {
     return { battery_replacement:'更换电池',electrode_replacement:'更换电极片',inspection:'巡检',repair:'维修',software_update:'软件升级',other:'其他' }[t]||t
   }
 
-  async function loadMyAeds(userId: string) {
+  async function loadMyAeds() {
     loading.value = true
-    try { myAeds.value = await fetchMyAeds(userId) } catch (_) { myAeds.value = [] }
+    try { myAeds.value = await fetchMyAeds() } catch (_) { myAeds.value = [] }
     finally { loading.value = false }
   }
   async function loadLifecycle(aedId: string) {

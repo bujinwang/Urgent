@@ -74,7 +74,10 @@ mediaAlertRouter.post('/upload', (req, res) => {
         url: urls[0] ? urls[0].url : '',
         urls,
         uploadedCount: urls.length,
-        message: '现场图片/视频已发送至 120 急救中心',
+        // ⚠️ 安全文案：本服务**没有**任何 120 对接，只把文件存到平台磁盘。
+        // 原文案「已发送至 120 急救中心」会让人误以为 120 已收到而不拨打电话。
+        message: '现场图片/视频已上传至急救侠平台（未直接送达 120，请同时拨打 120）',
+        deliveredToEmergencyService: false,
       }))
     } catch (e: unknown) {
       res.status(500).json(error(e instanceof Error ? e.message : '服务器错误'))

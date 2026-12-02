@@ -61,7 +61,13 @@ export function applyTabBarLocale(t: (key: string) => string): void {
 
   for (const item of TABBAR_ITEMS) {
     try {
-      uni.setTabBarItem({ index: item.index, text: t(item.textKey) })
+      // H5 下 `setTabBarItem` 返回 Promise：非 tabBar 页会**异步 reject**
+      // （`setTabBarItem:fail not TabBar page`），try/catch 抓不到 ⇒ 变成未处理 rejection。
+      // 显式挂 catch，避免每个非 tabBar 页在控制台刷异常。
+      const ret = uni.setTabBarItem({ index: item.index, text: t(item.textKey) }) as unknown as
+        | { catch?: (fn: () => void) => void }
+        | undefined
+      if (ret && typeof ret.catch === 'function') ret.catch(() => { /* 页面未 ready / 非 tabBar 页 */ })
     } catch {
       // 单条失败不影响其它 tab（例如某项暂不可用 / 页面未 ready）。
     }

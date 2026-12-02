@@ -19,7 +19,10 @@ onLaunch(() => {
   // 为什么需要：`pages.json` 的 tabBar 默认恒为中文；若用户上次选了英文，启动后 tab 必须先变英文，
   // 且此路径**不经过** `setLocale()`（i18n 是直接以 `resolveInitialLocale()` 建实例的）⇒ 必须显式同步一次。
   // 放在 `onLaunch`（而非 `main.ts`）是为了等 tabBar 就绪，避免过早调用 `setTabBarItem` 失败。
-  applyTabBarLocale((key) => i18nGlobal.t(key))
+  // H5 首帧路由尚未落到 tab 页时 `setTabBarItem` 会异步失败（"not TabBar page"）⇒ 启动后再补一次。
+  const syncTabBar = () => applyTabBarLocale((key) => i18nGlobal.t(key))
+  syncTabBar()
+  setTimeout(syncTabBar, 300)
 
   const auth = useAuthStore()
 

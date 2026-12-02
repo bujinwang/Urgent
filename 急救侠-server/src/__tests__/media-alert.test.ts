@@ -52,13 +52,16 @@ describe('Media Alert Routes', () => {
       createdFiles.push(path.join(MEDIA_DIR, path.basename(res.body.data.url)))
     })
 
-    it('既有字段与文案保持不变（严格只增不改）', async () => {
+    it('既有字段保持不变；文案不得声称已送达 120（本服务未对接）', async () => {
       const res = await request(server)
         .post('/api/media-alert/upload')
         .send({ imageCount: 2, videoDuration: 8 })
       expect(res.body.data.imageCount).toBe(2)
       expect(res.body.data.videoDuration).toBe(8)
-      expect(res.body.data.message).toBe('现场图片/视频已发送至 120 急救中心')
+      // ★ 安全文案：原「已发送至 120 急救中心」会让人误以为 120 已收到而不拨打电话。
+      expect(res.body.data.message).toContain('未直接送达 120')
+      expect(res.body.data.message).not.toContain('已发送至 120')
+      expect(res.body.data.deliveredToEmergencyService).toBe(false)
     })
 
     it('类型白名单：拒绝不在白名单的扩展名', async () => {
