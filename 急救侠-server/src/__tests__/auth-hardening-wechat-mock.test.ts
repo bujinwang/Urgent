@@ -16,7 +16,7 @@
  * 独立成文件：需在 `NODE_ENV=production` 下**重新加载模块**，故不引入 `setup.ts`（那会把
  * `NODE_ENV` 留在测试形态）。与 `jwt-secret.test.ts` 同范式。
  */
-import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, afterAll, beforeEach, vi } from 'vitest'
 import os from 'os'
 import path from 'path'
 import fs from 'fs'
