@@ -25,6 +25,16 @@ function callerOf(req: Request): string {
   return (a && (a.userId || a.openid)) || ''
 }
 
+/** 调用者是否平台管理员（`users.is_platform_admin`）。 */
+function isPlatformAdminUser(userId: string): boolean {
+  if (!userId) return false
+  const row = get<{ is_platform_admin: number }>(
+    'SELECT is_platform_admin FROM users WHERE id = ?',
+    userId
+  )
+  return !!row?.is_platform_admin
+}
+
 /**
  * 是否是**该 AED 的责任人 / 平台管理员**（AED 管理类操作的唯一授权判据）。
  *
@@ -947,14 +957,36 @@ aedRouter.get('/custodian-alerts/pending', authMiddleware, (req, res) => {
   }
 })
 
-// GET /api/aed/:id/custodian-alerts/:alertId — 状态回读（惰性过期）
+/**
+ * GET /api/aed/:id/custodian-alerts/:alertId — 状态回读（惰性过期）。
+ *
+ * ★ 安全收敛（2026-12-01，第三层「已登录但可越权」审计）：此前**只校验登录**，
+ * 不校验调用者与该告警的关系 ⇒ 任意登录用户只要猜到/遍历 `alertId` 即可读取**他人**
+ * 的求助记录（含求助者姓名、责任人姓名、SLA、解锁状态）。实测攻击者 200。
+ *
+ * 现要求调用者是 **该告警的求助者本人 / 该 AED 的责任人 / 平台管理员**
+ * （与 `revoke-consent` 已有的判据一致，但后者漏了平台管理员分支，此处一并补齐）。
+ * 无权时返回 **404**（不返回 403 —— 避免把「该 alertId 存在」这一信息泄漏给枚举者）。
+ */
 aedRouter.get('/:id/custodian-alerts/:alertId', authMiddleware, (req, res) => {
   try {
+    const callerId = callerOf(req)
+    if (!callerId) return res.status(401).json(error('未登录'))
+    const aedId = getParam(req, 'id')
     const row = get<AedCustodianAlertRow>(
       'SELECT * FROM aed_custodian_alerts WHERE id = ? AND aed_id = ?',
-      getParam(req, 'alertId'), getParam(req, 'id')
+      getParam(req, 'alertId'), aedId
     )
     if (!row) return res.status(404).json(error('求助记录不存在', AlertCode.ALERT_NOT_FOUND))
+    // 归属校验：求助者本人 ∨ 本 AED 责任人 ∨ 平台管理员。无权一律 404（不泄漏 alertId 是否存在）。
+    const isRequester = row.requester_user_id === callerId
+    const isCustodian = !!get<{ one: number }>(
+      'SELECT 1 AS one FROM aed_managers WHERE aed_id = ? AND user_id = ? LIMIT 1',
+      aedId, callerId
+    )
+    if (!isRequester && !isCustodian && !isPlatformAdminUser(callerId)) {
+      return res.status(404).json(error('求助记录不存在', AlertCode.ALERT_NOT_FOUND))
+    }
     res.json(success(rowToAlert(refreshExpiry(row))))
   } catch (e: any) {
     res.status(500).json(error(e.message || '服务器错误'))
@@ -972,13 +1004,13 @@ aedRouter.post('/:id/custodian-alerts/:alertId/revoke-consent', authMiddleware, 
     )
     if (!row) return res.status(404).json(error('求助记录不存在', AlertCode.ALERT_NOT_FOUND))
 
-    // 仅「急救者本人」或「该设备责任人」可撤回
+    // 仅「急救者本人」/「该设备责任人」/「平台管理员」可撤回（与 GET 的判据保持一致）
     const isRequester = row.requester_user_id === callerId
     const isCustodian = !!get<{ one: number }>(
       'SELECT 1 AS one FROM aed_managers WHERE aed_id = ? AND user_id = ? LIMIT 1',
       aedId, callerId
     )
-    if (!isRequester && !isCustodian) {
+    if (!isRequester && !isCustodian && !isPlatformAdminUser(callerId)) {
       return res.status(403).json(error('无权撤回该求助的信息共享', AlertCode.NOT_CUSTODIAN))
     }
 

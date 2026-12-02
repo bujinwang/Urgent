@@ -66,8 +66,11 @@ trailRouter.post('/events/:id/join', authMiddleware, (req, res) => {
     const userId = identityOf(req)
     if (!userId) return res.status(401).json(error('未登录'))
     const userName = (get<{ name: string }>('SELECT name FROM users WHERE id = ?', userId))?.name || ''
-    db.prepare('INSERT OR IGNORE INTO trail_event_participants (id,event_id,user_id,user_name) VALUES (?,?,?,?)').run('tp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), req.params.id, userId, userName)
-    db.prepare('UPDATE trail_events SET current_participants=current_participants+1 WHERE id=?').run(req.params.id)
+    // ★ 幂等（第三层审计）：去重插入成功才 +1（此前无条件 +1 ⇒ 重复报名把计数刷高）。
+    const info = db.prepare('INSERT OR IGNORE INTO trail_event_participants (id,event_id,user_id,user_name) VALUES (?,?,?,?)').run('tp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), req.params.id, userId, userName)
+    if (info.changes > 0) {
+      db.prepare('UPDATE trail_events SET current_participants=current_participants+1 WHERE id=?').run(req.params.id)
+    }
     res.json(success(null, '已报名'))
   } catch (e: any) { res.status(500).json(error(e.message)) }
 })

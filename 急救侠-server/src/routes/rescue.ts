@@ -269,8 +269,11 @@ rescueRouter.post('/mobilizations/:id/respond', authMiddleware, (req, res) => {
     const userId = identityOf(req)
     if (!userId) return res.status(401).json(error('未登录'))
     const { userName } = req.body
-    db.prepare('INSERT OR IGNORE INTO mobilization_volunteers (id, mobilization_id, user_id, user_name) VALUES (?,?,?,?)').run('mv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), req.params.id, userId, userName || '')
-    db.prepare('UPDATE emergency_mobilizations SET volunteers_responded = volunteers_responded + 1 WHERE id=?').run(req.params.id)
+    // ★ 幂等（第三层审计）：去重插入成功才 +1（此前无条件 +1 ⇒ 重复响应把计数刷高，实测 1→3）。
+    const info = db.prepare('INSERT OR IGNORE INTO mobilization_volunteers (id, mobilization_id, user_id, user_name) VALUES (?,?,?,?)').run('mv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), req.params.id, userId, userName || '')
+    if (info.changes > 0) {
+      db.prepare('UPDATE emergency_mobilizations SET volunteers_responded = volunteers_responded + 1 WHERE id=?').run(req.params.id)
+    }
     res.json(success(null, '已响应'))
   } catch (e: any) { res.status(500).json(error(e.message)) }
 })

@@ -47,8 +47,12 @@ drillRouter.post('/events/:id/join', authMiddleware, (req, res) => {
     const userId = identityOf(req)
     if (!userId) return res.status(401).json(error('未登录'))
     const { userName } = req.body
-    db.prepare('INSERT OR IGNORE INTO drill_participants (id, event_id, user_id, user_name) VALUES (?,?,?,?)').run('dp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), req.params.id, userId, userName || '')
-    db.prepare('UPDATE drill_events SET current_participants = current_participants + 1 WHERE id = ?').run(req.params.id)
+    // ★ 幂等（第三层审计）：`INSERT OR IGNORE` 已去重，但计数此前**无条件 +1**
+    // ⇒ 同一用户重复报名会把 `current_participants` 刷高（实测 1→3）。只在真插入时 +1。
+    const info = db.prepare('INSERT OR IGNORE INTO drill_participants (id, event_id, user_id, user_name) VALUES (?,?,?,?)').run('dp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), req.params.id, userId, userName || '')
+    if (info.changes > 0) {
+      db.prepare('UPDATE drill_events SET current_participants = current_participants + 1 WHERE id = ?').run(req.params.id)
+    }
     res.json(success(null, '已报名'))
   } catch (e: any) { res.status(500).json(error(e.message)) }
 })
