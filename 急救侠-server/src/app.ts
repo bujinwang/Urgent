@@ -171,7 +171,10 @@ const ALLOWED_IMAGE_MIME: Record<string, string> = {
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024 // 5MB
 // 需登录：该端点无前端调用方（实际上传走 multipart 的 /media-alert/upload 与 /video/upload），
 // 若不鉴权则任何人可匿名写盘（`public/uploads`）并拿到可访问 URL。
-app.post('/api/upload', authMiddleware, (req, res) => {
+// ★ 对象灌水（2026-12-01）：该端点**直接写盘**（`public/uploads`），此前无任何频次限制
+// ⇒ 单一账号可无限上传把磁盘写满。加按 IP 的小时限流（与其它写盘端点同范式）。
+const uploadLimiter = createHourlyIpLimiter('UPLOAD_HOURLY_LIMIT', 60)
+app.post('/api/upload', authMiddleware, uploadLimiter, (req, res) => {
   try {
     const raw: unknown = req.body.image || req.body.file
     if (typeof raw !== 'string' || !raw) {

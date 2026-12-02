@@ -107,6 +107,11 @@ videoRouter.post('/', authMiddleware, (req, res) => {
   try {
     const userId = identityOf(req)
     if (!userId) return res.status(401).json(error('未登录'))
+    // ★ 对象灌水（2026-12-01）：限每人每天发布 10 条视频。
+    const todayPosts = (db.prepare(
+      "SELECT COUNT(*) AS c FROM video_posts WHERE user_id = ? AND date(created_at) = date('now')"
+    ).get(userId) as { c: number }).c
+    if (todayPosts >= 10) return res.status(429).json(error('今日发布视频已达上限'))
     const { userName, userAvatar, title, description, videoUrl, thumbnail, duration, category } = req.body
     const vid = 'vp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)
     db.prepare('INSERT INTO video_posts (id,user_id,user_name,user_avatar,title,description,video_url,thumbnail,duration,category) VALUES (?,?,?,?,?,?,?,?,?,?)').run(vid, userId, userName||'', userAvatar||'', title||'', description||'', videoUrl||'', thumbnail||'', duration||'', category||'rescue')

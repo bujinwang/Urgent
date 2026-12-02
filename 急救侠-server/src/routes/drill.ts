@@ -27,6 +27,11 @@ drillRouter.post('/events', authMiddleware, (req, res) => {
     if (!title) return res.json(error('参数不完整'))
     // ★ 扇出审计 [11]：`organizerName` 此前取自 body ⇒ 可把演习署到他人名下，
     // 完结后还会写进 `training_records.organizer_name` 公开可见。现取自令牌用户。
+    // ★ 对象灌水（2026-12-01）：限每人每天建 5 场演习（实测单账号 15 场灌水列表）。
+    const todayDrills = get<{ c: number }>(
+      "SELECT COUNT(*) AS c FROM drill_events WHERE organizer_id = ? AND date(created_at) = date('now')", organizerId
+    )?.c ?? 0
+    if (todayDrills >= 5) return res.status(429).json(error('今日创建演习已达上限'))
     const organizerName = (get<{ name: string }>('SELECT name FROM users WHERE id = ?', organizerId))?.name || ''
     // ★ 提权写 `UPDATE users SET is_organizer = 1`：`organizerId` 现已恒为调用者本人
     // ⇒ 该写操作**只可能作用于自己**（"限定只对自己生效"），无法再冒名给他人提权。

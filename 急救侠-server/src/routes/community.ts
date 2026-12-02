@@ -144,22 +144,43 @@ communityRouter.get('/messages', authMiddleware, (req, res) => {
 
 // ★ P0-1：`fromUserId` 不再取自 body（可伪造 ⇒ 冒用他人身份发私信），一律 token 派生。
 // `toUserId` 保留在 body —— 那是**收件人**（正常业务目标），不是调用者身份。
+// ★ 对象灌水/骚扰（2026-12-01）：此前可无限私信任意用户（实测 30 条/次）。
+// 保留正常聊天：限「同一发送者对同一收件人每分钟 10 条、每天 100 条」。
 communityRouter.post('/messages', authMiddleware, (req, res) => {
   try {
     const fromUserId = identityOf(req)
     if (!fromUserId) return res.status(401).json(error('未登录'))
     const { fromUserName, toUserId, content } = req.body
     if (!toUserId || !content) return res.json(error('参数不完整'))
+    // 频次：同一发送者→同一收件人 每分钟 ≤10、每天 ≤100（正常聊天绰绰有余，能挡住刷屏）
+    const pk = db.prepare('SELECT id FROM users WHERE id = ?').get(toUserId)
+    if (!pk) return res.json(error('收件人不存在'))
+    const burst = db.prepare(
+      `SELECT COUNT(*) AS c FROM messages WHERE from_user_id = ? AND to_user_id = ? AND created_at >= datetime('now','-1 minute')`
+    ).get(fromUserId, toUserId) as { c: number }
+    if (burst.c >= 10) return res.status(429).json(error('发送过于频繁，请稍后再试'))
+    const daily = db.prepare(
+      `SELECT COUNT(*) AS c FROM messages WHERE from_user_id = ? AND to_user_id = ? AND date(created_at) = date('now')`
+    ).get(fromUserId, toUserId) as { c: number }
+    if (daily.c >= 100) return res.status(429).json(error('今日对该用户的私信已达上限'))
     db.prepare('INSERT INTO messages (id, from_user_id, from_user_name, to_user_id, content) VALUES (?, ?, ?, ?, ?)').run('msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), fromUserId, fromUserName || '', toUserId, content)
     res.json(success(null, '已发送'))
   } catch (e: any) { res.status(500).json(error(e.message)) }
 })
 
 // ★ P0-1：`fromUserId` 不再取自 body（可伪造 ⇒ 冒用他人身份联系 AED 维护者）。
+// ★ 对象灌水/骚扰（2026-12-01）：此前单一账号可无限给 AED 责任人发私信
+// （实测 30 条/次，直接骚扰真人）。现限「同一发送者对同一 AED 每天 3 条」。
 communityRouter.post('/contact-aed/:aedId', authMiddleware, (req, res) => {
   try {
     const fromUserId = identityOf(req)
     if (!fromUserId) return res.status(401).json(error('未登录'))
+    const todayToAed = (db.prepare(
+      `SELECT COUNT(*) AS c FROM messages
+       WHERE from_user_id = ? AND to_user_id IN (SELECT user_id FROM aed_managers WHERE aed_id = ?)
+         AND date(created_at) = date('now')`
+    ).get(fromUserId, req.params.aedId) as { c: number }).c
+    if (todayToAed >= 3) return res.status(429).json(error('今日对该 AED 责任人的联系次数已达上限'))
     const aed = get<{ name: string }>('SELECT name FROM aed_devices WHERE id=?', req.params.aedId)
     if (!aed) return res.json(error('AED 不存在'))
     const mgr = get<AedManagerRow>("SELECT * FROM aed_managers WHERE aed_id=? AND role='primary' LIMIT 1", req.params.aedId)
@@ -222,11 +243,17 @@ communityRouter.get('/groups/:id/messages', authMiddleware, (req, res) => {
 
 // ★ P0-2：此前匿名 + `userId` 取自 body ⇒ 非成员可往任意群灌私信内容、并冒用他人身份发言。
 // 现要求登录 **且** 是本群成员才能发言；`userId` 由 token 派生，`userName` 保留在 body（显示名）。
+// ★ 对象灌水（2026-12-01）：群消息限「同一发送者每分钟 20 条」，防刷屏。
 communityRouter.post('/groups/:id/messages', authMiddleware, (req, res) => {
   try {
     const userId = identityOf(req)
     if (!userId) return res.status(401).json(error('未登录'))
     if (!isGroupMember(req.params.id, userId)) return res.status(403).json(error('无权在该群发言'))
+    const burst = db.prepare(
+      `SELECT COUNT(*) AS c FROM group_messages
+       WHERE group_id = ? AND user_id = ? AND created_at >= datetime('now','-1 minute')`
+    ).get(req.params.id, userId) as { c: number }
+    if (burst.c >= 20) return res.status(429).json(error('发言过于频繁，请稍后再试'))
     const { userName, content } = req.body
     if (!content) return res.json(error('参数不完整'))
     db.prepare('INSERT INTO group_messages (id, group_id, user_id, user_name, content) VALUES (?, ?, ?, ?, ?)').run('gmsg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), req.params.id, userId, userName || '', content)

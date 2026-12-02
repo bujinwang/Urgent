@@ -228,6 +228,13 @@ aedRouter.post('/', authMiddleware, (req, res) => {
   try {
     const callerId = callerOf(req)
     if (!callerId) return res.status(401).json(error('未登录'))
+    // ★ 对象灌水（2026-12-01）：AED 会全量出现在公开地图 ⇒ 恶意灌入假设备会**误导急救**
+    // （实测单账号 26 台全部出现在 /nearby）。限每人每天 10 台（正常上报远低于此）。
+    const createdToday = get<{ c: number }>(
+      "SELECT COUNT(*) AS c FROM aed_devices WHERE reported_by = ? AND date(reported_at) = date('now')",
+      callerId
+    )?.c ?? 0
+    if (createdToday >= 10) return res.status(429).json(error('今日新增 AED 已达上限'))
     const input = req.body as Record<string, any>
     const id = 'aed_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)
     db.prepare(`

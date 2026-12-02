@@ -160,6 +160,11 @@ orgRouter.post('/', authMiddleware, (req, res) => {
   try {
     const adminUserId = identityOf(req)
     if (!adminUserId) return res.status(401).json(error('未登录'))
+    // ★ 对象灌水（2026-12-01）：机构可自建 ⇒ 限每人每天 2 个（实测单账号 15 个）。
+    const todayOrgs = get<{ c: number }>(
+      "SELECT COUNT(*) AS c FROM organizations WHERE admin_user_id = ? AND date(created_at) = date('now')", adminUserId
+    )?.c ?? 0
+    if (todayOrgs >= 2) return res.status(429).json(error('今日创建机构已达上限'))
     const { name, type } = req.body
     if (!name) return res.json(error('name 不能为空'))
     const id = 'org_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)

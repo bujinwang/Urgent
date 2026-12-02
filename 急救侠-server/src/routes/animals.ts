@@ -33,6 +33,11 @@ animalRouter.post('/', authMiddleware, (req, res) => {
   try {
     const createdBy = identityOf(req)
     if (!createdBy) return res.status(401).json(error('未登录'))
+    // ★ 对象灌水（2026-12-01）：限每人每天建 20 份流浪动物档案。
+    const todayCount = (db.prepare(
+      "SELECT COUNT(*) AS c FROM stray_animals WHERE created_by = ? AND date(created_at) = date('now')"
+    ).get(createdBy) as { c: number }).c
+    if (todayCount >= 20) return res.status(429).json(error('今日建档已达上限'))
     const { name, species, color, size, features, photos, location, lat, lng } = req.body
     if (!species) return res.json(error('物种不能为空'))
     const aid = 'sa_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)

@@ -59,6 +59,11 @@ trailRouter.post('/events', authMiddleware, (req, res) => {
     const organizerId = identityOf(req)
     if (!organizerId) return res.status(401).json(error('未登录'))
     const organizerName = (get<{ name: string }>('SELECT name FROM users WHERE id = ?', organizerId))?.name || ''
+    // ★ 对象灌水（2026-12-01）：限每人每天建 5 个活动。
+    const todayEvents = (get<{ c: number }>(
+      "SELECT COUNT(*) AS c FROM trail_events WHERE organizer_id = ? AND date(created_at) = date('now')", organizerId
+    )?.c) ?? 0
+    if (todayEvents >= 5) return res.status(429).json(error('今日创建活动已达上限'))
     const { title, description, route, distance, elevation, difficulty, date, meetingPoint, lat, lng, maxParticipants } = req.body
     if (!title) return res.json(error('参数不完整'))
     const eid = 'te_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)
