@@ -48,6 +48,11 @@ animalRouter.post('/:id/care', authMiddleware, (req, res) => {
     if (!userId) return res.status(401).json(error('未登录'))
     const userName = (get<{ name: string }>('SELECT name FROM users WHERE id = ?', userId))?.name || ''
     const { careType, description, photos, lat, lng } = req.body
+    // ★ 自作用可刷（2026-12-01）：无上限追加（实测 20 次 20 行）⇒ 每人每动物每天 ≤ 10 条。
+    const todayCount = (db.prepare(
+      "SELECT COUNT(*) AS c FROM animal_care_records WHERE animal_id = ? AND user_id = ? AND date(created_at) = date('now')"
+    ).get(req.params.id, userId) as { c: number }).c
+    if (todayCount >= 10) return res.json(error('今日该动物的照护记录已达上限'))
     db.prepare('INSERT INTO animal_care_records (id,animal_id,user_id,user_name,care_type,description,photos,lat,lng) VALUES (?,?,?,?,?,?,?,?,?)').run('acr_'+Date.now() + '_' + Math.random().toString(36).slice(2, 6), req.params.id, userId, userName, careType||'feeding', description||'', photos||'', lat||0, lng||0)
     res.json(success(null, '已记录'))
   } catch (e: any) { res.status(500).json(error(e.message)) }
@@ -60,6 +65,11 @@ animalRouter.post('/:id/health', authMiddleware, (req, res) => {
     if (!userId) return res.status(401).json(error('未登录'))
     const userName = (get<{ name: string }>('SELECT name FROM users WHERE id = ?', userId))?.name || ''
     const { checkType, findings, vetName, photos } = req.body
+    // ★ 同上：每人每动物每天 ≤ 10 条。
+    const todayCount = (db.prepare(
+      "SELECT COUNT(*) AS c FROM animal_health_records WHERE animal_id = ? AND user_id = ? AND date(created_at) = date('now')"
+    ).get(req.params.id, userId) as { c: number }).c
+    if (todayCount >= 10) return res.json(error('今日该动物的健康记录已达上限'))
     db.prepare('INSERT INTO animal_health_records (id,animal_id,user_id,user_name,check_type,findings,vet_name,photos) VALUES (?,?,?,?,?,?,?,?)').run('ahr_'+Date.now() + '_' + Math.random().toString(36).slice(2, 6), req.params.id, userId, userName, checkType||'general', findings||'', vetName||'', photos||'')
     res.json(success(null, '已记录'))
   } catch (e: any) { res.status(500).json(error(e.message)) }

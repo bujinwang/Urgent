@@ -205,19 +205,34 @@ describe('F3 — /api/user/points 必须鉴权且只作用于本人', () => {
     expect(row.points).toBe(2340)
   })
 
-  it('本人令牌加积分 ⇒ 只改本人', async () => {
-    db.prepare(`INSERT INTO users (id, name, avatar, tier, points, city, volunteer_id, certifications, rescue_count)
-      VALUES (?,?,?,?,?,?,?,?,?)`).run('user_002', '他人', '他', 'bronze', 10, '', 'PH-0002', '[]', 0)
-
+  // ★ 2026-12-01：`amount` 取自 body ⇒ 普通用户可自铸任意分（实测 999999 直升钻石）。
+  // 现收紧为**平台管理员专用**；普通用户 403。
+  it('普通用户加积分 ⇒ 403（防自铸分数）', async () => {
     const res = await request(server)
       .post('/api/user/points')
       .set('Authorization', `Bearer ${userToken('user_001')}`)
-      .send({ amount: 100, reason: '本人奖励' })
-    expect(res.status).toBe(200)
-    expect(res.body.data.points).toBe(2440)
+      .send({ amount: 999999, reason: '自铸' })
+    expect(res.status).toBe(403)
+    const row = db.prepare('SELECT points FROM users WHERE id = ?').get('user_001') as { points: number }
+    expect(row.points).toBe(2340)
+  })
 
-    const other = db.prepare('SELECT points FROM users WHERE id = ?').get('user_002') as { points: number }
-    expect(other.points).toBe(10)
+  it('平台管理员加积分 ⇒ 只改指定目标', async () => {
+    db.prepare(`INSERT INTO users (id, name, avatar, tier, points, city, volunteer_id, certifications, rescue_count)
+      VALUES (?,?,?,?,?,?,?,?,?)`).run('user_002', '他人', '他', 'bronze', 10, '', 'PH-0002', '[]', 0)
+    db.prepare('UPDATE users SET is_platform_admin = 1 WHERE id = ?').run('user_002')
+
+    const res = await request(server)
+      .post('/api/user/points')
+      .set('Authorization', `Bearer ${userToken('user_002')}`)
+      .send({ amount: 100, reason: '管理员奖励' })
+    expect(res.status).toBe(200)
+    expect(res.body.data.points).toBe(110)
+    // 只影响令牌本人这一行（user_001 未被波及）
+    const me = db.prepare('SELECT points FROM users WHERE id = ?').get('user_002') as { points: number }
+    expect(me.points).toBe(110)
+    const untouched = db.prepare('SELECT points FROM users WHERE id = ?').get('user_001') as { points: number }
+    expect(untouched.points).toBe(2340)
   })
 
   it('令牌指向不存在的用户 ⇒ code -1', async () => {

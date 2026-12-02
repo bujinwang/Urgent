@@ -36,12 +36,12 @@ describe('Edge Cases', () => {
       expect(res.body.code).toBe(-1)
     })
 
-    it('returns error for negative points', async () => {
+    it('非管理员调整积分 ⇒ 403（自铸分数已封）', async () => {
       const res = await request(server)
         .post('/api/user/points')
         .set('Authorization', `Bearer ${userToken()}`)
         .send({ amount: -100, reason: 'test' })
-      expect(res.status).toBe(200)
+      expect(res.status).toBe(403)
     })
 
     it('stats returns error when empty', async () => {

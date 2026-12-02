@@ -141,6 +141,16 @@ userRouter.post('/points', authMiddleware, (req, res) => {
     const userId = a && (a.userId || a.openid)
     if (!userId) return res.status(401).json(error('未登录'))
 
+    // ★★ 自作用可刷（2026-12-01）：此前只校验「登录」，但 `amount` 取自 body
+    // ⇒ **任何登录用户都能给自己加任意分**（实测一次 POST 加 999999 分并直升钻石），
+    // 直接污染排行榜与等级。加分的正当来源是系统发放 / 机构操作，不是用户自报。
+    // 本端点**无任何前端调用方**（`api/user.ts` 的 `awardPointsApi` 本身无人调用）
+    // ⇒ 收紧为平台管理员专用。
+    const admin = get<{ is_platform_admin: number }>('SELECT is_platform_admin FROM users WHERE id = ?', userId)
+    if (!admin?.is_platform_admin) {
+      return res.status(403).json(error('仅平台管理员可调整积分'))
+    }
+
     const { amount, reason } = req.body
     const row = get<UserRow>('SELECT * FROM users WHERE id = ?', userId)
     if (!row) return res.json(error('用户不存在'))

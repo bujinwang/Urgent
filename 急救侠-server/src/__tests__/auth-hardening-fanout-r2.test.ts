@@ -180,23 +180,46 @@ describe('[8] gov 看板：非全域账号必须指定授权区县', () => {
 })
 
 describe('[9][10] 完成活动不可重放', () => {
+  // ★ 2026-12-01 追加：除「不可重放」外还要求**至少一名非组织者参与者**才发分
+  // （否则自建自结即可无限刷分）。
   it('drill complete ×3 ⇒ 只发放一次积分', async () => {
     db.prepare("INSERT INTO users (id,name,points) VALUES ('u_o','O',0)").run()
+    db.prepare("INSERT INTO users (id,name,points) VALUES ('u_part','P',0)").run()
     db.prepare("INSERT INTO drill_events (id,title,date,organizer_id,status,points_reward) VALUES ('de_1','T','2026-01-01','u_o','upcoming',50)").run()
+    db.prepare("INSERT INTO drill_participants (id,event_id,user_id,user_name) VALUES ('dp_1','de_1','u_part','P')").run()
     for (let i = 0; i < 3; i++) {
       await request(server).put('/api/drill/events/de_1/complete').set('Authorization', tk('u_o'))
     }
     expect(num("SELECT points v FROM users WHERE id='u_o'")).toBe(50)
-    expect(cnt("SELECT COUNT(*) c FROM training_records WHERE drill_id='de_1'")).toBe(0) // 无参与者 ⇒ 无记录
+    expect(num("SELECT points v FROM users WHERE id='u_part'")).toBe(20)
+    expect(cnt("SELECT COUNT(*) c FROM training_records WHERE drill_id='de_1'")).toBe(1)
+  })
+
+  it('drill 自建自结（无其他参与者）⇒ 不发分', async () => {
+    db.prepare("INSERT INTO users (id,name,points) VALUES ('u_solo','S',0)").run()
+    db.prepare("INSERT INTO drill_events (id,title,date,organizer_id,status,points_reward) VALUES ('de_2','T','2026-01-01','u_solo','upcoming',50)").run()
+    const res = await request(server).put('/api/drill/events/de_2/complete').set('Authorization', tk('u_solo'))
+    expect(res.body.data.awarded).toBe(false)
+    expect(num("SELECT points v FROM users WHERE id='u_solo'")).toBe(0)
   })
 
   it('trail complete ×3 ⇒ 只发放一次积分', async () => {
     db.prepare("INSERT INTO users (id,name,points) VALUES ('u_p','P',0)").run()
+    db.prepare("INSERT INTO users (id,name,points) VALUES ('u_other_p','O',0)").run()
     db.prepare("INSERT INTO trail_events (id,title,date,organizer_id,status) VALUES ('te_1','T','2026-01-01','u_p','upcoming')").run()
+    db.prepare("INSERT INTO trail_event_participants (id,event_id,user_id,user_name) VALUES ('tp_1','te_1','u_other_p','O')").run()
     for (let i = 0; i < 3; i++) {
       await request(server).put('/api/trail/events/te_1/complete').set('Authorization', tk('u_p'))
     }
     expect(num("SELECT points v FROM users WHERE id='u_p'")).toBe(30)
+  })
+
+  it('trail 自建自结（无其他参与者）⇒ 不发分', async () => {
+    db.prepare("INSERT INTO users (id,name,points) VALUES ('u_solo2','S2',0)").run()
+    db.prepare("INSERT INTO trail_events (id,title,date,organizer_id,status) VALUES ('te_2','T','2026-01-01','u_solo2','upcoming')").run()
+    const res = await request(server).put('/api/trail/events/te_2/complete').set('Authorization', tk('u_solo2'))
+    expect(res.body.data.awarded).toBe(false)
+    expect(num("SELECT points v FROM users WHERE id='u_solo2'")).toBe(0)
   })
 })
 

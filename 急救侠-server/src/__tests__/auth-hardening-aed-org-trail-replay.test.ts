@@ -240,6 +240,8 @@ describe('§C trail / replay 收紧', () => {
   })
 
   it('§C2 完结活动：非组织者 403 且积分不变；组织者本人可完结', async () => {
+    // ★ 2026-12-01：完结发分现要求「至少一名非组织者参与者」，故补一名参与者。
+    db.prepare("INSERT INTO trail_event_participants (id,event_id,user_id,user_name) VALUES ('tp_m','te_m',?,'A')").run(A)
     const before = col<{ points: number }>('SELECT points FROM users WHERE id=?', M)!.points
     const bad = await request(server).put('/api/trail/events/te_m/complete').set('Authorization', tk(A))
     expect(bad.status).toBe(403)
@@ -251,6 +253,14 @@ describe('§C trail / replay 收紧', () => {
   })
 
   it('§C3 experience / comment 身份取自令牌（body.userId 被忽略）', async () => {
+    // ★ 2026-12-01：`/trail/experience` 的里程由客户端自报且可无限累加 ⇒ 已收紧为平台管理员专用。
+    // 普通用户 403；管理员录入时身份仍取自令牌（body.userId 被忽略）。
+    const denied = await request(server).post('/api/trail/experience')
+      .set('Authorization', tk(A)).send({ userId: B, distance: 10, elevation: 100 })
+    expect(denied.status).toBe(403)
+    expect(cnt('SELECT COUNT(*) c FROM user_trails WHERE user_id=?', A)).toBe(0)
+
+    db.prepare('UPDATE users SET is_platform_admin=1 WHERE id=?').run(A)
     const e = await request(server).post('/api/trail/experience')
       .set('Authorization', tk(A)).send({ userId: B, userName: '冒充', distance: 10, elevation: 100 })
     expect(e.status).toBe(200)

@@ -47,6 +47,11 @@ replayRouter.post('/:id/comment', authMiddleware, (req, res) => {
     if (!userId) return res.status(401).json(error('未登录'))
     const { content } = req.body
     if (!content) return res.json(error('参数不完整'))
+    // ★ 自作用可刷（2026-12-01）：每人每回放每天 ≤ 20 条。
+    const todayCount = (db.prepare(
+      "SELECT COUNT(*) AS c FROM replay_comments WHERE replay_id = ? AND user_id = ? AND date(created_at) = date('now')"
+    ).get(req.params.id, userId) as { c: number }).c
+    if (todayCount >= 20) return res.json(error('今日该回放的评论已达上限'))
     const u = get<{ name: string; avatar: string }>('SELECT name, avatar FROM users WHERE id = ?', userId)
     db.prepare('INSERT INTO replay_comments (id,replay_id,user_id,user_name,user_avatar,content) VALUES (?,?,?,?,?,?)').run('rc_'+Date.now() + '_' + Math.random().toString(36).slice(2, 6), req.params.id, userId, u?.name || '', u?.avatar || '', content)
     db.prepare('UPDATE rescue_replays SET comment_count=comment_count+1 WHERE id=?').run(req.params.id)

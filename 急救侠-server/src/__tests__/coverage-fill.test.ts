@@ -231,10 +231,11 @@ describe('Coverage: routes/user.ts', () => {
   })
 
   // --- /points: tier upgrade edge cases ---
+  // ★ 2026-12-01：/points 已收紧为平台管理员专用（此前任何用户可自铸任意分）。
   it('points upgrades to silver at 1000', async () => {
     seedTestData()
     const user = db.prepare('SELECT * FROM users LIMIT 1').get() as any
-    db.prepare('UPDATE users SET points = 900 WHERE id = ?').run(user.id)
+    db.prepare('UPDATE users SET points = 900, is_platform_admin = 1 WHERE id = ?').run(user.id)
     const res = await request(server)
       .post('/api/user/points')
       .set('Authorization', `Bearer ${userToken()}`)
@@ -246,7 +247,7 @@ describe('Coverage: routes/user.ts', () => {
   it('points upgrades to gold at 2500', async () => {
     seedTestData()
     const user = db.prepare('SELECT * FROM users LIMIT 1').get() as any
-    db.prepare('UPDATE users SET points = 2400, tier = ? WHERE id = ?').run('silver', user.id)
+    db.prepare('UPDATE users SET points = 2400, tier = ?, is_platform_admin = 1 WHERE id = ?').run('silver', user.id)
     const res = await request(server)
       .post('/api/user/points')
       .set('Authorization', `Bearer ${userToken()}`)

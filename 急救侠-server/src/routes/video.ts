@@ -159,6 +159,11 @@ videoRouter.post('/:id/comment', authMiddleware, (req, res) => {
     if (!userId) return res.status(401).json(error('未登录'))
     const { userName, userAvatar, content } = req.body
     if (!content) return res.json(error('参数不完整'))
+    // ★ 自作用可刷（2026-12-01）：无上限追加（实测 20 次 20 条）⇒ 每人每视频每天 ≤ 20 条。
+    const todayCount = (db.prepare(
+      "SELECT COUNT(*) AS c FROM video_comments WHERE video_id = ? AND user_id = ? AND date(created_at) = date('now')"
+    ).get(req.params.id, userId) as { c: number }).c
+    if (todayCount >= 20) return res.json(error('今日该视频的评论已达上限'))
     db.prepare('INSERT INTO video_comments (id,video_id,user_id,user_name,user_avatar,content) VALUES (?,?,?,?,?,?)').run('vc_'+Date.now() + '_' + Math.random().toString(36).slice(2, 6), req.params.id, userId, userName||'', userAvatar||'', content)
     db.prepare('UPDATE video_posts SET comment_count=comment_count+1 WHERE id=?').run(req.params.id)
     res.json(success(null, '评论成功'))

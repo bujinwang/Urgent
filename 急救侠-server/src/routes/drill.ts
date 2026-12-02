@@ -80,16 +80,25 @@ drillRouter.put('/events/:id/complete', authMiddleware, (req, res) => {
       return res.json(success({ alreadyCompleted: true }, '该演习已完成'))
     }
     db.prepare("UPDATE drill_events SET status='completed' WHERE id=?").run(req.params.id)
+    const parts = all<{ user_id: string }>('SELECT user_id FROM drill_participants WHERE event_id=?', req.params.id)
+    // ★ 自作用可刷（2026-12-01）：此前组织者**自建自结**（0 参与者）也能拿 points_reward
+    // ⇒ 建 N 个演习各结一次即可无限刷分（实测 3 次 +150）。现要求**至少有一名非组织者参与者**
+    // 才发放（多账号刷分属 sybil 问题，另行处理）。
+    const genuine = parts.filter((p) => p.user_id !== ev.organizer_id)
+    const awarded = genuine.length > 0
+    if (!awarded) {
+      db.prepare('UPDATE users SET is_organizer = 1 WHERE id = ?').run(ev.organizer_id)
+      return res.json(success({ organizerPoints: 0, participantPoints: 0, totalParticipants: parts.length, awarded: false }, '演习已完成（无其他参与者，不发放积分）'))
+    }
     db.prepare('UPDATE users SET points = points + ? WHERE id = ?').run(ev.points_reward, ev.organizer_id)
     db.prepare('UPDATE users SET is_organizer = 1 WHERE id = ?').run(ev.organizer_id)
-    const parts = all<{ user_id: string }>('SELECT user_id FROM drill_participants WHERE event_id=?', req.params.id)
     for (const p of parts) {
       db.prepare('UPDATE users SET points = points + 20 WHERE id = ?').run(p.user_id)
       db.prepare('UPDATE drill_participants SET attended = 1 WHERE event_id=? AND user_id=?').run(req.params.id, p.user_id)
       // Create training record (NOT a certification — certs only from coaches/orgs)
       db.prepare('INSERT INTO training_records (id, user_id, user_name, scenario, date, organizer_id, organizer_name, drill_id, notes) VALUES (?,?,?,?,?,?,?,?,?)').run('tr_' + Date.now() + '_' + p.user_id, p.user_id, '', ev.scenario, ev.date, ev.organizer_id, ev.organizer_name, ev.id, ev.title)
     }
-    res.json(success({ organizerPoints: ev.points_reward, participantPoints: 20, totalParticipants: parts.length }, '演习已完成，积分已发放，训练记录已保存'))
+    res.json(success({ organizerPoints: ev.points_reward, participantPoints: 20, totalParticipants: parts.length, awarded: true }, '演习已完成，积分已发放，训练记录已保存'))
   } catch (e: any) { res.status(500).json(error(e.message)) }
 })
 

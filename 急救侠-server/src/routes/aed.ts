@@ -347,6 +347,13 @@ aedRouter.post('/:id/checkins', authMiddleware, (req, res) => {
     const userId = callerOf(req)
     if (!userId) return res.status(401).json(error('未登录'))
     const { userName, photo, status, comment, findingTip } = req.body
+    // ★ 自作用可刷（2026-12-01）：打卡此前可无限重复（实测 20 次产生 20 行）。
+    // 「今天这台 AED 我已巡检」每天一次即足；重复调用幂等返回既有记录。
+    const today = get<{ id: string }>(
+      "SELECT id FROM aed_checkins WHERE aed_id = ? AND user_id = ? AND date(date) = date('now') LIMIT 1",
+      getParam(req, 'id'), userId
+    )
+    if (today) return res.json(success({ id: today.id, duplicate: true }, '今日已打卡'))
     const cid = 'ci_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)
     db.prepare(
       'INSERT INTO aed_checkins (id, aed_id, user_id, user_name, photo, date, status, comment, finding_tip) VALUES (?, ?, ?, ?, ?, datetime(\'now\'), ?, ?, ?)'

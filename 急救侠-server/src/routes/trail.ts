@@ -27,6 +27,13 @@ trailRouter.post('/experience', authMiddleware, (req, res) => {
   try {
     const userId = identityOf(req)
     if (!userId) return res.status(401).json(error('未登录'))
+    // ★ 自作用可刷（2026-12-01）：`distance`/`elevation` 由客户端自报且可无限累加
+    // （实测 3×100km ⇒ 300km，直接刷徽章与里程榜）。徒步里程无法在服务端核验，
+    // 且本端点**无任何前端调用方** ⇒ 收紧为平台管理员（数据补录/运维）专用。
+    const admin = get<{ is_platform_admin: number }>('SELECT is_platform_admin FROM users WHERE id = ?', userId)
+    if (!admin?.is_platform_admin) {
+      return res.status(403).json(error('仅平台管理员可录入徒步里程'))
+    }
     const callerName = (get<{ name: string }>('SELECT name FROM users WHERE id = ?', userId))?.name || ''
     const { distance, elevation, date } = req.body
     const d = parseFloat(distance) || 0; const e = parseFloat(elevation) || 0
@@ -91,7 +98,16 @@ trailRouter.put('/events/:id/complete', authMiddleware, (req, res) => {
     }
     db.prepare("UPDATE trail_events SET status='completed' WHERE id=?").run(req.params.id)
     db.prepare('UPDATE users SET is_organizer = 1 WHERE id = ?').run(ev.organizer_id)
+    // ★ 自作用可刷（2026-12-01）：自建自结（0 参与者）也能 +30 ⇒ 建 N 个活动即可无限刷分
+    // （实测 3 次 +90）。现要求**至少一名非组织者参与者**才发放积分。
+    const others = get<{ c: number }>(
+      'SELECT COUNT(*) AS c FROM trail_event_participants WHERE event_id=? AND user_id<>?',
+      req.params.id, ev.organizer_id
+    )?.c ?? 0
+    if (others === 0) {
+      return res.json(success({ awarded: false }, '已完成（无其他参与者，不发放积分）'))
+    }
     db.prepare('UPDATE users SET points = points + 30 WHERE id = ?').run(ev.organizer_id)
-    res.json(success(null, '已完成，组织者已升级'))
+    res.json(success({ awarded: true }, '已完成，组织者已升级'))
   } catch (e: any) { res.status(500).json(error(e.message)) }
 })
