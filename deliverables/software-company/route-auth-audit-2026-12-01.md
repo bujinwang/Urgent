@@ -81,6 +81,8 @@
 
 ## 3. 其余匿名写端点（12 条）
 
+> ✅ **已全部修复**：§3.1 与 §3.2 分别由 `c0c6082`、`56a3a8b` 收口（详见 §8）。
+
 ### 3.1 积分 / 荣誉可被刷
 | 端点 | 匿名可做什么 |
 |---|---|
@@ -148,6 +150,39 @@
 ---
 
 ## 7. 与既有结论的关系
+
+- 本轮**不**推翻 P0-1/P0-2 的成果：那些批次加固的是 `rescue` / `community` / `video` / `org` 的**部分**端点
+  （见 `auth-hardening-p01/p02-*.test.ts`）。本审计发现的是**同批遗漏的其余 router**。
+- `aed.ts` 已有 `callerOf()` 与 `authMiddleware` 的 import ⇒ 修复不需新造轮子。
+
+---
+
+## 8. 修复进度
+
+| 批次 | commit | 范围 |
+|---|---|---|
+| 1 | `07b98ce` | `/api/user` 4 条（`org-roles` / `training-records` / `interests` / `privacy`） |
+| 2 | `c0c6082` | `/api/aed` 19 条 + `/api/org` 5 条 + `trail`/`replay` 7 条 |
+| 3 | `56a3a8b` | `/api/animals` 3 条 + `/api/wildlife/report` + `/api/learn/progress` |
+
+**本报告列出的 28 条匿名写端点已全部收口。**
+
+### 修复后仍存在的「已知限制」（有意保留，非缺陷）
+
+1. **`POST /api/learn/progress` 的进度仍是全局的**：`courses` 表无 user 维度，
+   一个人的进度会改掉所有人的显示。正确做法是新增 `user_courses(user_id, course_id, progress)`
+   并把 `GET /courses` 改为按调用者返回 —— 属**功能变更**（会改前端契约），
+   且当前**无生产调用方**，故本轮只做鉴权。
+2. **`/api/wildlife/rescue` 仍无 `authMiddleware`**：它用「是否保护机构成员」作为授权判据
+   （见 §3.3），属正确的业务鉴权；但 `leaderId` 取自 body，若将来引入更细的权限模型需重新审视。
+3. **`GET /api/task/list` / `/api/task/active` 匿名返回任务精确坐标**（§4）——
+   属产品决策，未动。
+
+### 建议的上线前残余审计
+
+本报告覆盖的是「匿名可打」这一类。**下一层**应审计「已登录但可越权」：
+即所有带 `authMiddleware` 的端点里，是否存在「只看登录、不看归属」的。
+这类问题不会表现为 401，只能靠逐个端点核对「调用者是否拥有该资源」。
 
 - 本轮**不**推翻 P0-1/P0-2 的成果：那些批次加固的是 `rescue` / `community` / `video` / `org` 的**部分**端点
   （见 `auth-hardening-p01/p02-*.test.ts`）。本审计发现的是**同批遗漏的其余 router**。
