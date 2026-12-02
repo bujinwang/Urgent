@@ -56,18 +56,25 @@ taskRouter.get('/list', (_req, res) => {
  *
  * ⚠️ `volunteers_responded = volunteers_responded + 1` 的**既有非幂等行为保持不变**（§10-Q2）。
  * 该计数器重复 accept 会反复 +1，**不是可靠真值** —— 可靠真值由 `task_volunteers` 提供。
+ * ★ 扇出审计 F6（2026-12-01）：该自增已移入 `if (uid)` —— **游客不再自增**（此前匿名可刷）。
+ *   已登录用户的非幂等语义按 §10-Q2 **保持不变**。
  */
 taskRouter.post('/accept', optionalAuth, (req, res) => {
   try {
     const { taskId } = req.body
     const uid = (req as any).auth?.userId || (req as any).auth?.openid
 
-    // 既有行为：置 active 并自增计数器（保留，非幂等，见上）。
-    db.prepare("UPDATE tasks SET status = 'active', volunteers_responded = volunteers_responded + 1 WHERE id = ?").run(taskId)
+    // ★ 扇出审计 F6：计数器此前在 `if (uid)` **之外**无条件自增 ⇒ **匿名**客户端反复调用即可
+    // 把任意任务的 `volunteers_responded` 刷高、并强制 `status='active'`（实测匿名点 3 次 0→3）。
+    // 现移到 `if (uid)` 内：游客不再计数（本来也不产生参与行，计数增长只会是假的）。
+    // ⚠️ **对已登录用户仍保留既有的非幂等语义**（§10-Q2 明文决定，禁止改为幂等）——
+    //    这里只关闭「匿名」这条路径，不改动已记录的产品决策。
 
     let attributed = false
     let rejoined = false
     if (uid) {
+      // 既有行为：置 active 并自增计数器（保留，非幂等，见上）。
+      db.prepare("UPDATE tasks SET status = 'active', volunteers_responded = volunteers_responded + 1 WHERE id = ?").run(taskId)
       // 幂等靠 UNIQUE(task_id, user_id) + INSERT OR IGNORE（硬约束 #4）。
       // 用 `SELECT ... WHERE EXISTS(tasks)` 守卫：任务不存在时不写（避免 FK 违约抛 500，
       // 保持既有「未知 taskId 仍返回 200」的行为）。

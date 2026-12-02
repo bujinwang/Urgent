@@ -440,7 +440,7 @@ export default {
       defaultLocation: 'Shenzhen Bay Park',
       submit: 'Create',
     },
-    toast: { joined: 'Joined', pointsAwarded: 'Points awarded', created: 'Created' },
+    toast: { joined: 'Joined', pointsAwarded: 'Points awarded', alreadyCompleted: 'This drill is already completed', created: 'Created' },
   },
 
   /** tabBar labels — must mirror `pages.json` `tabBar.list` order; synced via `uni.setTabBarItem`. */

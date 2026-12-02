@@ -84,7 +84,26 @@ function denyUnlessAedManager(req: Request, res: Response, aedId: string): boole
  */
 function publicDevice(row: AedRow): AedDevice {
   const d = rowToDevice(row)
+  // ★ 扇出审计 [3]：此前只删 `custodian`，但 `rowToDevice` 还会带出
+  //   `checkIns`（巡检人 userId/userName/photo/comment/findingTip）、`reportedBy`、`linkedUserId`。
+  //   ⇒ 匿名 `/nearby` 等于绕过了 `GET /:id/checkins` 的责任人鉴权。公开视图一律不返回。
   delete d.custodian
+  delete d.reportedBy
+  delete d.linkedUserId
+  // ★ 复核修正：先前整段删除 `checkIns` 会让前端「打卡时间线 / 我的打卡 / N 次打卡」全部失效
+  // （公开页无替代数据源）。现改为**脱敏保留**：只留「什么时候、状态如何」，
+  // 剔除身份与内容（userId / userName / photo / comment / findingTip）。
+  // 管理者仍经 `deviceForCaller` 拿到完整记录。
+  if (d.checkIns) {
+    d.checkIns = d.checkIns.map((ci) => ({
+      ...ci,
+      userId: '',
+      userName: '',
+      photo: '',
+      comment: '',
+      findingTip: undefined,
+    }))
+  }
   return d
 }
 
@@ -384,8 +403,12 @@ aedRouter.post('/:id/managers', authMiddleware, (req, res) => {
 aedRouter.delete('/:id/managers/:managerId', authMiddleware, (req, res) => {
   try {
     if (denyUnlessAedManager(req, res, getParam(req, 'id'))) return
-    const mgr = get<AedManagerRow>('SELECT * FROM aed_managers WHERE id = ?', req.params.managerId)
-    db.prepare('DELETE FROM aed_managers WHERE id = ?').run(req.params.managerId)
+    // ★ 扇出审计 [0]：子行必须按**父行**收口。此前只查/删 `WHERE id = ?`，
+    // A 的责任人可删 B 的责任人行（实测 200 且行消失）。现加 `AND aed_id = ?`。
+    const aedId = getParam(req, 'id')
+    const mgr = get<AedManagerRow>('SELECT * FROM aed_managers WHERE id = ? AND aed_id = ?', req.params.managerId, aedId)
+    if (!mgr) return res.status(404).json(error('责任人记录不存在'))
+    db.prepare('DELETE FROM aed_managers WHERE id = ? AND aed_id = ?').run(req.params.managerId, aedId)
     if (mgr) logAudit(req.params.id, 'manager_removed', `移除管理者: ${mgr.user_name || mgr.user_id}`, mgr.user_id, mgr.user_name)
     res.json(success(null, '管理者已移除'))
   } catch (e: any) {
@@ -486,9 +509,12 @@ aedRouter.post('/:id/pickups', authMiddleware, (req, res) => {
 aedRouter.put('/:id/pickups/:pickupId', authMiddleware, (req, res) => {
   try {
     if (denyUnlessAedManager(req, res, getParam(req, 'id'))) return
-    db.prepare(
-      'UPDATE aed_pickups SET return_time = datetime(\'now\'), notes = notes || ? WHERE id = ?'
-    ).run(req.body.notes ? ' | 归还备注: ' + req.body.notes : '', req.params.pickupId)
+    // ★ 扇出审计 [1]：子行必须按**父行**收口（此前 A 的责任人可归还 B 的取用记录）。
+    const aedId = getParam(req, 'id')
+    const updated = db.prepare(
+      'UPDATE aed_pickups SET return_time = datetime(\'now\'), notes = notes || ? WHERE id = ? AND aed_id = ?'
+    ).run(req.body.notes ? ' | 归还备注: ' + req.body.notes : '', req.params.pickupId, aedId)
+    if (updated.changes === 0) return res.status(404).json(error('取用记录不存在'))
     // Check if any active pickups remain
     const active = get<CountRow>(
       'SELECT COUNT(*) as cnt FROM aed_pickups WHERE aed_id = ? AND return_time IS NULL',
@@ -573,8 +599,11 @@ aedRouter.post('/:id/certifications', authMiddleware, (req, res) => {
 aedRouter.delete('/:id/certifications/:certId', authMiddleware, (req, res) => {
   try {
     if (denyUnlessAedManager(req, res, getParam(req, 'id'))) return
-    const cert = get<{ name: string }>('SELECT name FROM aed_certifications WHERE id = ?', req.params.certId)
-    db.prepare('DELETE FROM aed_certifications WHERE id = ?').run(req.params.certId)
+    // ★ 扇出审计 [2]：子行必须按**父行**收口（此前 A 的责任人可删 B 的认证）。
+    const aedId = getParam(req, 'id')
+    const cert = get<{ name: string }>('SELECT name FROM aed_certifications WHERE id = ? AND aed_id = ?', req.params.certId, aedId)
+    if (!cert) return res.status(404).json(error('认证不存在'))
+    db.prepare('DELETE FROM aed_certifications WHERE id = ? AND aed_id = ?').run(req.params.certId, aedId)
     if (cert) logAudit(req.params.id, 'certification_removed', `移除认证: ${cert.name}`, '', '')
     res.json(success(null, '认证已删除'))
   } catch (e: any) {
@@ -713,7 +742,9 @@ aedRouter.post('/:id/notify-custodian', authMiddleware, validate(CustodianNotify
     // KPI 起点：有 pickupId 时取「取用时刻」与 now 的较早值
     let notifyTimeMs = now
     if (body.pickupId) {
-      const pickup = get<AedPickupRow>('SELECT * FROM aed_pickups WHERE id = ?', body.pickupId)
+      // ★ 复核补充 [0-2]：取用记录必须属于**本 AED**（此前只按 id 查 ⇒ 可用他人的 pickupId
+      // 影响本告警的 KPI 起点，并造成 aed_id 与 pickup_id 的跨设备脏关联）。
+      const pickup = get<AedPickupRow>('SELECT * FROM aed_pickups WHERE id = ? AND aed_id = ?', body.pickupId, aedId)
       if (!pickup) return res.status(404).json(error('取用记录不存在', AlertCode.PICKUP_NOT_FOUND))
       const parsed = Date.parse(pickup.pickup_time.replace(' ', 'T') + 'Z')
       if (!Number.isNaN(parsed)) notifyTimeMs = Math.min(now, parsed)

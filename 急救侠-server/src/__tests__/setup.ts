@@ -144,7 +144,11 @@ export function seedGovViewer(opts: {
     (id, username, password_hash, name, org_name, scope_all, scope_districts, allowed_ips, active, last_login_at, created_at, updated_at)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).run(
     id, username, hashPassword(password), name, opts.orgName || '市卫健委',
-    opts.scopeAll ? 1 : 0, JSON.stringify(opts.scopeDistricts || []), '',
+    // ★ 默认改为**全域可见**（`scopeAll:true`）：多数用例只是要一个「能看整个看板」的账号，
+    // 并不测区县收窄。此前默认 `scopeAll:false` + 空 districts，恰好依赖了
+    // 「不传 district 就跳过 scope 校验」这个缺陷（扇出审计 [8] 已修）⇒ 现在会 403。
+    // 需要测收窄的用例必须显式传 `scopeAll:false` + `scopeDistricts`。
+    opts.scopeAll === false ? 0 : 1, JSON.stringify(opts.scopeDistricts || []), '',
     opts.active === false ? 0 : 1, null, now, now
   )
   const token = signGovToken({ govViewerId: id, name })

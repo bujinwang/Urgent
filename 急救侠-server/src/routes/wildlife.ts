@@ -49,21 +49,34 @@ wildlifeRouter.get('/reports', (req, res) => {
     if (cat) { sql += ' WHERE category=?'; params.push(cat) }
     sql += ' ORDER BY created_at DESC LIMIT 30'
     const rows = all<WildlifeReportRow>(sql, ...params)
-    res.json(success(rows.map((r: WildlifeReportRow) => ({ id: r.id, userId: r.user_id, userName: r.user_name, category: r.category, species: r.species, description: r.description, lat: r.lat, lng: r.lng, location: r.location, photos: r.photos, status: r.status, assignedTo: r.assigned_to, createdAt: r.created_at }))))
+    // ★ 安全收敛（扇出审计 F3）：此前匿名返回 `userId` / `assignedTo`，而手机号注册用户的
+    // `users.id` 就是 `'u_' + 手机号` ⇒ 匿名可批量还原上报者手机号。
+    // 前端只渲染 `userName`（`pages/wildlife/index.vue:19`），故直接不返回 id 字段。
+    res.json(success(rows.map((r: WildlifeReportRow) => ({ id: r.id, userName: r.user_name, category: r.category, species: r.species, description: r.description, lat: r.lat, lng: r.lng, location: r.location, photos: r.photos, status: r.status, createdAt: r.created_at }))))
   } catch (e: any) { res.status(500).json(error(e.message)) }
 })
 
-wildlifeRouter.post('/rescue', (req, res) => {
+/**
+ * ★ 安全收敛（2026-12-01，扇出审计 F1）：
+ * 此前**匿名**且发起人取自 `body.leaderId` ⇒「必须是保护机构成员」这道校验形同虚设：
+ * 攻击者匿名读 `GET /conservation-orgs` 拿到某管理员的 userId，再把它塞进 leaderId，
+ * 校验就通过了，从而以**受害者名义**发起救援、并把任意报告置为已指派。
+ * 现改为：登录 + 发起人取自令牌；leaderName 也从库里取，不信 body。
+ */
+wildlifeRouter.post('/rescue', authMiddleware, (req, res) => {
   try {
-    const { title, species, description, address, lat, lng, volunteersNeeded, leaderId, leaderName, reportId } = req.body
-    if (!title || !leaderId) return res.json(error('参数不完整'))
-    // Only conservation org members can initiate wildlife rescue
+    const leaderId = identityOf(req)
+    if (!leaderId) return res.status(401).json(error('未登录'))
+    const { title, species, description, address, lat, lng, volunteersNeeded, reportId } = req.body
+    if (!title) return res.json(error('参数不完整'))
+    // Only conservation org members can initiate wildlife rescue（判据作用于**调用者本人**）
     const isConservation = db.prepare(
       "SELECT 1 FROM organization_members om JOIN organizations o ON o.id=om.org_id WHERE om.user_id=? AND o.type='conservation'"
     ).get(leaderId)
     if (!isConservation) return res.json(error('仅保护机构成员可发起野生动物救援。请报告给当地林业部门'))
+    const leaderName = (get<{ name: string }>('SELECT name FROM users WHERE id=?', leaderId))?.name || ''
     const tid = 'wl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)
-    db.prepare('INSERT INTO wildlife_rescue_tasks (id,report_id,title,species,description,address,lat,lng,volunteers_needed,leader_id,leader_name) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(tid, reportId||'', title, species||'', description||'', address||'', lat||0, lng||0, volunteersNeeded||3, leaderId, leaderName||'')
+    db.prepare('INSERT INTO wildlife_rescue_tasks (id,report_id,title,species,description,address,lat,lng,volunteers_needed,leader_id,leader_name) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(tid, reportId||'', title, species||'', description||'', address||'', lat||0, lng||0, volunteersNeeded||3, leaderId, leaderName)
     if (reportId) db.prepare("UPDATE wildlife_reports SET status='assigned', assigned_to=? WHERE id=?").run(leaderId, reportId)
     res.json(success({ id: tid }, '救援已发起'))
   } catch (e: any) { res.status(500).json(error(e.message)) }
@@ -73,7 +86,9 @@ wildlifeRouter.post('/rescue', (req, res) => {
 wildlifeRouter.get('/conservation-orgs', (_req, res) => {
   try {
     const rows = all<WildlifeOrgRow>("SELECT * FROM organizations WHERE type='conservation'")
-    res.json(success(rows.map((r: WildlifeOrgRow) => ({ id: r.id, name: r.name, adminUserId: r.admin_user_id }))))
+    // ★ 扇出审计 F1：此前匿名返回 `adminUserId` —— 这正是「冒名发起救援」的原材料。
+    // 该端点前端无调用方，公开 id/name 足够展示，不再外泄账号标识。
+    res.json(success(rows.map((r: WildlifeOrgRow) => ({ id: r.id, name: r.name }))))
   } catch (e: any) { res.status(500).json(error(e.message)) }
 })
 

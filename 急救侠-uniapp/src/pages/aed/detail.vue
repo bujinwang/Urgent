@@ -184,12 +184,13 @@
           <view class="detail-timeline-dot" :class="{ issue: ci.status === 'issue' }" />
           <view class="detail-timeline-line" v-if="idx < aed.checkIns.length - 1" />
           <view class="detail-timeline-content">
-            <view class="detail-timeline-photo">
+            <!-- 公开视图会脱敏（无照片/姓名/备注）⇒ 相应元素按需隐藏，避免空图与孤立分隔点 -->
+            <view v-if="ci.photo" class="detail-timeline-photo">
               <image :src="ci.photo" mode="aspectFill" class="detail-timeline-img" />
             </view>
             <view class="detail-timeline-body">
-              <text class="detail-timeline-user">{{ ci.userName }} · {{ ci.status === 'ok' ? $t('aed.detail.timeline.ok') : $t('aed.detail.timeline.issue') }}</text>
-              <text class="detail-timeline-comment">{{ ci.comment }}</text>
+              <text class="detail-timeline-user">{{ ci.userName ? ci.userName + ' · ' : '' }}{{ ci.status === 'ok' ? $t('aed.detail.timeline.ok') : $t('aed.detail.timeline.issue') }}</text>
+              <text v-if="ci.comment" class="detail-timeline-comment">{{ ci.comment }}</text>
               <text v-if="ci.findingTip" class="detail-timeline-tip">💡 {{ ci.findingTip }}</text>
               <text class="detail-timeline-date">{{ ci.date }}</text>
             </view>

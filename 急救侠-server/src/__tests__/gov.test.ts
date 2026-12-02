@@ -9,7 +9,8 @@ describe('Gov 鉴权与隔离（P2-8）', () => {
   beforeEach(() => { seedTestData() })
 
   it('登录成功 → 返回 gov token + viewer（不含 password_hash）', async () => {
-    const v = seedGovViewer({ username: 'g1', password: 'pw123456' })
+    // 显式 scopeAll:false —— 夹具默认已改为 true（见 setup.ts），本用例要断言收窄账号的返回形态。
+    const v = seedGovViewer({ username: 'g1', password: 'pw123456', scopeAll: false })
     const res = await request(server).post(`${GOV}/login`).send({ username: 'g1', password: 'pw123456' })
     expect(res.status).toBe(200)
     expect(res.body.code).toBe(0)

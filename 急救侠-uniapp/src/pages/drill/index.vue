@@ -105,7 +105,15 @@ async function loadRecords() { const res = await requestFull<unknown[]>({ url: '
 // ⇒ 原写法会在服务端拒绝后照常弹“已报名/已完成”这类**假成功**提示（P0-1 加固后才暴露）。
 // 现在：失败 ⇒ 弹本地化提示（403 说“无权”，其它说“失败请重试”）并 return；成功才走成功分支。
 async function join(d: any) { const res = await requestFull({ url:`/drill/events/${d.id}/join`, method:'POST', data:{ userName:userStore.profile.name } }); if (notifyIfFailed(res)) return; uni.showToast({title:t('drill.toast.joined'),icon:'none'});load() }
-async function complete(d: any) { const res = await requestFull({ url:`/drill/events/${d.id}/complete`, method:'PUT' }); if (notifyIfFailed(res)) return; uni.showToast({title:t('drill.toast.pointsAwarded'),icon:'none'});load() }
+// ★ 后端对「已完成」的演习返回 `alreadyCompleted:true`（不再重复发分）⇒ 提示要区分，
+// 否则用户会被告知「积分已发放」而实际一分未发（复核指出的误导性成功反馈）。
+async function complete(d: any) {
+  const res = await requestFull<{ alreadyCompleted?: boolean }>({ url:`/drill/events/${d.id}/complete`, method:'PUT' })
+  if (notifyIfFailed(res)) return
+  const already = !!(res.data as { alreadyCompleted?: boolean } | undefined)?.alreadyCompleted
+  uni.showToast({ title: already ? t('drill.toast.alreadyCompleted') : t('drill.toast.pointsAwarded'), icon:'none' })
+  load()
+}
 // ★ 创建失败时**不**关闭弹窗（否则用户以为已创建）；提示已由 notifyIfFailed 弹出
 async function create() { const f=form.value; const res = await requestFull({ url:'/drill/events', method:'POST', data:{ ...f, organizerName:userStore.profile.name, lat:22.517, lng:113.947 } }); if (notifyIfFailed(res)) return; showCreate.value=false;uni.showToast({title:t('drill.toast.created'),icon:'none'});load() }
 function statusColor(s:string) { return {upcoming:'#4A90E2',completed:'#8E8E8E'}[s]||'#6B7280' }

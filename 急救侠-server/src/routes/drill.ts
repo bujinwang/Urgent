@@ -23,8 +23,11 @@ drillRouter.post('/events', authMiddleware, (req, res) => {
   try {
     const organizerId = identityOf(req)
     if (!organizerId) return res.status(401).json(error('未登录'))
-    const { title, description, scenario, date, location, lat, lng, maxParticipants, organizerName } = req.body
+    const { title, description, scenario, date, location, lat, lng, maxParticipants } = req.body
     if (!title) return res.json(error('参数不完整'))
+    // ★ 扇出审计 [11]：`organizerName` 此前取自 body ⇒ 可把演习署到他人名下，
+    // 完结后还会写进 `training_records.organizer_name` 公开可见。现取自令牌用户。
+    const organizerName = (get<{ name: string }>('SELECT name FROM users WHERE id = ?', organizerId))?.name || ''
     // ★ 提权写 `UPDATE users SET is_organizer = 1`：`organizerId` 现已恒为调用者本人
     // ⇒ 该写操作**只可能作用于自己**（"限定只对自己生效"），无法再冒名给他人提权。
     db.prepare("UPDATE users SET is_organizer = 1 WHERE id = ? AND is_organizer = 0").run(organizerId)
@@ -68,6 +71,13 @@ drillRouter.put('/events/:id/complete', authMiddleware, (req, res) => {
     // 现限定为**该演习组织者本人**或**平台管理员**。
     if (ev.organizer_id !== callerId && !isPlatformAdmin(callerId)) {
       return res.status(403).json(error('无权结束该演习，仅组织者或平台管理员可执行'))
+    }
+    // ★ 扇出审计 [9]：此前**没有**「是否已完成」的守卫 ⇒ 组织者可反复调用，
+    // 每次都给组织者加 points_reward、给每个参与者 +20 分并插入一条重复训练记录
+    // （实测同一演习调 3 次积分 50→210，可无限刷）。现只允许 first completion。
+    if (ev.status === 'completed') {
+      // 返回 `alreadyCompleted` 让前端区分「刚发分」与「早已完成」，避免误导性的成功提示。
+      return res.json(success({ alreadyCompleted: true }, '该演习已完成'))
     }
     db.prepare("UPDATE drill_events SET status='completed' WHERE id=?").run(req.params.id)
     db.prepare('UPDATE users SET points = points + ? WHERE id = ?').run(ev.points_reward, ev.organizer_id)

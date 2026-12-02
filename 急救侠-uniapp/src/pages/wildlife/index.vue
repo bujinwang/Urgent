@@ -134,10 +134,17 @@ async function sub(){
   formReset()
   lr()
 }
-// ★ 注意：`/wildlife/rescue` 仍以 `leaderId` 作为「发起人」参数（服务端据此校验
-// 保护机构成员资格）。它**不是**调用者身份 —— 该端点的身份判据是机构成员关系，
-// 不在本轮匿名写端点的收敛范围内（见审计报告 §3.3「已有正确做法」）。
-async function cr(r:any){await fetch(`${U}/wildlife/rescue`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:`${r.species}救助`,species:r.species,description:r.description,address:r.location,lat:r.lat,lng:r.lng,leaderId:s.profile.id,leaderName:s.profile.name,reportId:r.id})});lr();lt()}
+// ★ 安全收敛（扇出审计 F1）：`/wildlife/rescue` 现要求登录，发起人由服务端从令牌派生
+// ⇒ 不再发送 `leaderId`/`leaderName`；且必须走 `request`（裸 fetch 不带 token 会 401）。
+async function cr(r:any){
+  try {
+    await request({ url: '/wildlife/rescue', method: 'POST', data: {
+      title:`${r.species}救助`,species:r.species,description:r.description,
+      address:r.location,lat:r.lat,lng:r.lng,reportId:r.id,
+    }})
+  } catch (e:any) { uni.showToast({title:e?.message||'发起失败',icon:'none'});return }
+  lr();lt()
+}
 async function nc(){uni.showModal({title:'通知保护机构',content:'请拨打当地林业部门电话。\n\n深圳市野生动植物保护管理处：0755-xxxxxxx',showCancel:false,confirmText:'知道了'})}
 function sc(s:string){return{pending:'#F59E0B',active:'#34D277',completed:'#8E8E8E'}[s]||'#6B7280'}
 function sl(s:string){return{pending:'待审批',active:'进行中',completed:'已完成'}[s]||s}

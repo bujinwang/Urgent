@@ -81,9 +81,14 @@ trailRouter.put('/events/:id/complete', authMiddleware, (req, res) => {
   try {
     const callerId = identityOf(req)
     if (!callerId) return res.status(401).json(error('未登录'))
-    const ev = get<TrailEventOrganizerRow>('SELECT organizer_id FROM trail_events WHERE id=?', req.params.id)
+    const ev = get<{ organizer_id: string; status: string }>('SELECT organizer_id, status FROM trail_events WHERE id=?', req.params.id)
     if (!ev) return res.json(error('活动不存在'))
     if (ev.organizer_id !== callerId) return res.status(403).json(error('仅活动组织者可完结该活动'))
+    // ★ 扇出审计 [10]：此前无「是否已完成」守卫 ⇒ 组织者可反复调用刷 +30 积分
+    // （实测同一活动调 3 次积分 0→90）。现只允许 first completion。
+    if (ev.status === 'completed') {
+      return res.json(success(null, '该活动已完成'))
+    }
     db.prepare("UPDATE trail_events SET status='completed' WHERE id=?").run(req.params.id)
     db.prepare('UPDATE users SET is_organizer = 1 WHERE id = ?').run(ev.organizer_id)
     db.prepare('UPDATE users SET points = points + 30 WHERE id = ?').run(ev.organizer_id)

@@ -185,16 +185,22 @@ describe('Coverage boost: org routes', () => {
     expect(res.body.code).toBe(-1)
   })
 
-  it('GET /api/org/:id/members returns empty array', async () => {
+  // ★ 扇出审计 [4][5]：成员名册与证书列表改为「本机构 admin/manager」才可读。
+  // 未登录 ⇒ 401；已登录但非本机构管理员 ⇒ 403。
+  it('GET /api/org/:id/members 匿名 ⇒ 401', async () => {
     const res = await request(server).get('/api/org/nonexistent/members')
-    expect(res.status).toBe(200)
-    expect(Array.isArray(res.body.data)).toBe(true)
+    expect(res.status).toBe(401)
   })
 
-  it('GET /api/org/:id/certificates returns empty array', async () => {
+  it('GET /api/org/:id/certificates 匿名 ⇒ 401', async () => {
     const res = await request(server).get('/api/org/nonexistent/certificates')
-    expect(res.status).toBe(200)
-    expect(Array.isArray(res.body.data)).toBe(true)
+    expect(res.status).toBe(401)
+  })
+
+  it('GET /api/org/:id/members 非本机构管理员 ⇒ 403', async () => {
+    const res = await request(server).get('/api/org/nonexistent/members')
+      .set('Authorization', `Bearer ${userToken('user_001')}`)
+    expect(res.status).toBe(403)
   })
 })
 

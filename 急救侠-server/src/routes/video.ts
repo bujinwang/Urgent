@@ -172,11 +172,15 @@ videoRouter.delete('/:id/comment/:commentId', authMiddleware, (req, res) => {
   try {
     const callerId = identityOf(req)
     if (!callerId) return res.status(401).json(error('未登录'))
-    const row = get<{ user_id: string }>('SELECT user_id FROM video_comments WHERE id=?', req.params.commentId)
+    // ★ 扇出审计 [7]：此前校验了「评论属于调用者」，却按**路径里的 video id** 减计数
+    // ⇒ 用 videoB 的路径删自己在 videoA 的评论，就能把 videoB 的 comment_count 减到 0。
+    // 现以**评论真实所属的 video_id** 为准，且要求它与路径一致（否则 404，避免跨视频操作）。
+    const row = get<{ user_id: string; video_id: string }>('SELECT user_id, video_id FROM video_comments WHERE id=?', req.params.commentId)
     if (!row) return res.json(error('评论不存在'))
+    if (row.video_id !== req.params.id) return res.status(404).json(error('评论不属于该视频'))
     if (row.user_id !== callerId) return res.status(403).json(error('无权删除'))
     db.prepare('DELETE FROM video_comments WHERE id=?').run(req.params.commentId)
-    db.prepare('UPDATE video_posts SET comment_count=MAX(0,comment_count-1) WHERE id=?').run(req.params.id)
+    db.prepare('UPDATE video_posts SET comment_count=MAX(0,comment_count-1) WHERE id=?').run(row.video_id)
     res.json(success(null, '已删除'))
   } catch (e: any) { res.status(500).json(error(e.message)) }
 })

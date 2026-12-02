@@ -577,7 +577,7 @@ export default {
       submit: '发起',
     },
     /** `uni.showToast` 文案。 */
-    toast: { joined: '已报名', pointsAwarded: '积分已发放', created: '已创建' },
+    toast: { joined: '已报名', pointsAwarded: '积分已发放', alreadyCompleted: '该演习已完成', created: '已创建' },
   },
 
   /**

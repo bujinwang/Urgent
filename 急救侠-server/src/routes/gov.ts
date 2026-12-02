@@ -45,19 +45,46 @@ const DAY_MS = 86400000
 
 type Param = string | number
 
-/** 按 query district 生成 district 直连过滤片段（aed_devices/tasks）。 */
-function districtFilter(district?: string): { sql: string; params: Param[] } {
-  if (!district) return { sql: '', params: [] }
-  if (district === UNASSIGNED) return { sql: " AND (district IS NULL OR district='')", params: [] }
-  return { sql: ' AND district = ?', params: [district] }
+/**
+ * 区县过滤范围：
+ * - `undefined` ⇒ **不过滤**（全域，仅 `scopeAll` 账号可走到）
+ * - `string`   ⇒ 单个区县
+ * - `string[]` ⇒ **授权区县的并集**（收窄账号未指定区县时使用；空数组 ⇒ 无数据）
+ *
+ * ★ 扇出复核 [8]：早期实现只支持单个区县，导致「收窄账号不传 district」只能二选一：
+ * 要么跳过校验泄漏全域数据（漏洞），要么 403（把真实政府账号挡在门外，且与
+ * 设计文档「缺省时按授权区县聚合」不符）。引入并集后两者兼得。
+ */
+type DistrictScope = string | string[] | undefined
+
+/** 按范围生成 district 直连过滤片段（aed_devices/tasks/rescue_records）。 */
+function districtFilter(scope: DistrictScope): { sql: string; params: Param[] } {
+  if (!scope) return { sql: '', params: [] }
+  const list = Array.isArray(scope) ? scope : [scope]
+  if (list.length === 0) return { sql: ' AND 1 = 0', params: [] } // 无授权区县 ⇒ 零数据，绝不退化为全域
+  if (list.length === 1) {
+    const d = list[0]
+    if (d === UNASSIGNED) return { sql: " AND (district IS NULL OR district='')", params: [] }
+    return { sql: ' AND district = ?', params: [d] }
+  }
+  const named = list.filter((d) => d !== UNASSIGNED)
+  const clauses: string[] = []
+  if (named.length > 0) clauses.push(`district IN (${named.map(() => '?').join(',')})`)
+  if (named.length !== list.length) clauses.push("(district IS NULL OR district='')")
+  return { sql: ` AND (${clauses.join(' OR ')})`, params: named }
 }
 
-/** 按 district 生成“经 aed_devices 关联”的过滤片段（alerts/pickups）。 */
-function aedDistrictFilter(district?: string): { sql: string; params: Param[] } {
-  if (!district) return { sql: '', params: [] }
+/** 按范围生成“经 aed_devices 关联”的过滤片段（alerts/pickups）。 */
+function aedDistrictFilter(scope: DistrictScope): { sql: string; params: Param[] } {
+  if (!scope) return { sql: '', params: [] }
+  const list = Array.isArray(scope) ? scope : [scope]
+  if (list.length === 0) return { sql: ' AND 1 = 0', params: [] }
+  const named = list.filter((d) => d !== UNASSIGNED)
+  // 关联子查询里用同一套 districtFilter 语义
+  const inner = districtFilter(Array.isArray(scope) && named.length !== list.length ? list : scope)
   return {
-    sql: ` AND aed_id IN (SELECT id FROM aed_devices WHERE ${DISTRICT_EXPR} = ?)`,
-    params: [district],
+    sql: ` AND aed_id IN (SELECT id FROM aed_devices WHERE 1=1${inner.sql})`,
+    params: inner.params,
   }
 }
 
@@ -76,8 +103,8 @@ const DATA_GAPS = [
 
 // ---------- 指标构建（纯计数/比率，无 PII） ----------
 
-function buildResponseTime(fromMs: number, toMs: number, district?: string): GovResponseTime {
-  const f = aedDistrictFilter(district)
+function buildResponseTime(fromMs: number, toMs: number, scope?: DistrictScope): GovResponseTime {
+  const f = aedDistrictFilter(scope)
 
   const alertRow = get<{ total: number; expired: number | null }>(
     `SELECT COUNT(*) AS total, SUM(CASE WHEN status='expired' THEN 1 ELSE 0 END) AS expired
@@ -143,8 +170,8 @@ function buildResponseTime(fromMs: number, toMs: number, district?: string): Gov
   }
 }
 
-function buildAed(fromMs: number, toMs: number, district?: string): GovAed {
-  const f = districtFilter(district)
+function buildAed(fromMs: number, toMs: number, scope?: DistrictScope): GovAed {
+  const f = districtFilter(scope)
   const row = get<{ total: number; available: number | null }>(
     `SELECT COUNT(*) AS total, SUM(CASE WHEN status='available' THEN 1 ELSE 0 END) AS available
      FROM aed_devices WHERE 1=1${f.sql}`,
@@ -153,7 +180,7 @@ function buildAed(fromMs: number, toMs: number, district?: string): GovAed {
   const total = row?.total ?? 0
   const available = row?.available ?? 0
 
-  const af = aedDistrictFilter(district)
+  const af = aedDistrictFilter(scope)
   const isoFrom = new Date(fromMs).toISOString()
   const isoTo = new Date(toMs).toISOString()
   const pickupsRow = get<{ cnt: number }>(
@@ -161,7 +188,8 @@ function buildAed(fromMs: number, toMs: number, district?: string): GovAed {
      WHERE date(pickup_time) BETWEEN date(?) AND date(?)${af.sql}`,
     isoFrom, isoTo, ...af.params
   )
-  const activeRow = get<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM aed_pickups WHERE return_time IS NULL')
+  // ★ 复核 [8]：此前 activePickups 未按区县过滤（同函数的 pickups 却过滤了）
+  const activeRow = get<{ cnt: number }>(`SELECT COUNT(*) AS cnt FROM aed_pickups WHERE return_time IS NULL${af.sql}`, ...af.params)
 
   return {
     total,
@@ -174,8 +202,8 @@ function buildAed(fromMs: number, toMs: number, district?: string): GovAed {
   }
 }
 
-function buildTasks(fromMs: number, toMs: number, district?: string): GovTasks {
-  const f = districtFilter(district)
+function buildTasks(fromMs: number, toMs: number, scope?: DistrictScope): GovTasks {
+  const f = districtFilter(scope)
   const isoFrom = new Date(fromMs).toISOString()
   const isoTo = new Date(toMs).toISOString()
 
@@ -207,12 +235,15 @@ function buildTasks(fromMs: number, toMs: number, district?: string): GovTasks {
   }
 }
 
-function buildRescue(fromMs: number, toMs: number): GovRescue {
+function buildRescue(fromMs: number, toMs: number, scope?: DistrictScope): GovRescue {
   const isoFrom = new Date(fromMs).toISOString()
   const isoTo = new Date(toMs).toISOString()
+  // ★ 扇出审计 [8]：此前**从不**按 district 过滤 ⇒ 区县账号也看到全域救援数。
+  // `rescue_records.district` 由迁移 035 引入；`rescue_cases` 无该列，故只过滤前者。
+  const f = districtFilter(scope)
   const rr = get<{ cnt: number }>(
-    'SELECT COUNT(*) AS cnt FROM rescue_records WHERE date(date) BETWEEN date(?) AND date(?)',
-    isoFrom, isoTo
+    `SELECT COUNT(*) AS cnt FROM rescue_records WHERE date(date) BETWEEN date(?) AND date(?)${f.sql}`,
+    isoFrom, isoTo, ...f.params
   )
   const rc = get<{ cnt: number }>(
     'SELECT COUNT(*) AS cnt FROM rescue_cases WHERE date(date) BETWEEN date(?) AND date(?)',
@@ -412,11 +443,22 @@ govRouter.get('/dashboard', govMiddleware, (req, res) => {
     const to = q.to ? Number(q.to) : now
     const district = typeof q.district === 'string' && q.district ? q.district : undefined
 
-    // scope 校验：非全域可见者只能查授权区
-    if (!ctx.scopeAll) {
+    // ★ 扇出审计 [8]：此前**不传 district**（或传 `?district=A&district=B` 使其变成数组 ⇒
+    // `typeof !== 'string'` ⇒ undefined）时会**跳过**校验，直接返回**全域**汇总
+    // ⇒ 区县受限账号可越权拿到全市数据。
+    //
+    // ★★ 复核修正（同一轮）：最初改成「不传 district 就 403」，但那会把**真实收窄账号的首屏
+    // 直接挡在门外**（前端首次加载从不传 district），且与设计文档「缺省时按授权区县聚合」不符。
+    // 现改为**按授权区县并集**过滤：指定区县 ⇒ 必须是授权区县；未指定 ⇒ 用全部授权区县；
+    // 授权区县为空 ⇒ 零数据（`districtFilter([])` 产出 `AND 1=0`），绝不退化为全域。
+    let scope: DistrictScope
+    if (ctx.scopeAll) {
+      scope = district // 全域账号：按请求区县过滤，未指定则全域
+    } else {
       if (district && !ctx.districts.includes(district)) {
         return res.status(403).json(error('无权访问该区域'))
       }
+      scope = district ?? ctx.districts
     }
 
     const meta: GovMeta = {
@@ -425,10 +467,10 @@ govRouter.get('/dashboard', govMiddleware, (req, res) => {
 
     const dashboard: GovDashboard = {
       meta,
-      responseTime: buildResponseTime(from, to, district),
-      aed: buildAed(from, to, district),
-      tasks: buildTasks(from, to, district),
-      rescue: buildRescue(from, to),
+      responseTime: buildResponseTime(from, to, scope),
+      aed: buildAed(from, to, scope),
+      tasks: buildTasks(from, to, scope),
+      rescue: buildRescue(from, to, scope),
       people: buildPeople(),
       districts: buildDistricts(from, to, { scopeAll: ctx.scopeAll, districts: ctx.districts }),
       serviceHours: buildServiceHours(),

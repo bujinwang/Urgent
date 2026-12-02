@@ -189,6 +189,14 @@ rescueRouter.put('/certification/:id/verify', authMiddleware, (req, res) => {
     }
     const exist = get<{ id: string; user_id: string }>('SELECT id, user_id FROM external_certifications WHERE id=?', req.params.id)
     if (!exist) return res.status(404).json(error('认证不存在'))
+    // ★★ 扇出审计 F2：**禁止自证**，且必须早于下面的机构判据。
+    // 此前只判 `isOrgManagerOf(caller, target)`，而「机构成员资格可自助获取」——
+    // 攻击者 `POST /api/org` 建机构即成为其 admin，于是 `isOrgManagerOf(自己, 自己)` 为真，
+    // 自证伪造证书并出现在公开验真页 ⇒ 重新打开了 P0-1 反复加固的「自闭环伪造链」。
+    // 无论如何都不允许核实自己提交的认证（职责分离，平台管理员亦不例外）。
+    if (exist.user_id === callerId) {
+      return res.status(403).json(error('不能核实自己提交的认证'))
+    }
     // ★★ P0-1 收窄（QA 复核）：机构维度操作必须限定在本机构成员范围内。
     // 仅 `isOrgManager` 时，A 机构 admin 可核实**与 A 无关**的用户 ⇒ 越权。
     // 现在：平台管理员不限；机构 admin/manager **只能核实本机构成员**的认证。
@@ -235,12 +243,18 @@ rescueRouter.put('/mobilizations/:id/approve', authMiddleware, (req, res) => {
     if (!callerId) return res.status(401).json(error('未登录'))
     // ★ P0-1：审批是跨用户操作，且内含 `UPDATE users SET is_organizer = 1`（提权写），
     // 此前任何人都能批准并把某人提升为 organizer ⇒ 自提 trendsetter 权限。
-    // 现要求调用者是**平台管理员**或**机构 admin/manager**。
-    if (!isPlatformOrOrgManager(callerId)) {
-      return res.status(403).json(error('无权审批动员，仅平台管理员或机构管理员可执行'))
+    //
+    // ★★ 扇出审计 F5（进一步收紧）：原判据「平台管理员 **或** 机构 admin/manager」**可自满足** ——
+    // 任何登录用户 `POST /api/org` 建机构即成其 admin，于是 `isPlatformOrOrgManager(self)` 为真，
+    // 就能批准**任意**动员并把任意发起人提为 organizer（实测 200）。而且动员与机构之间**没有**任何
+    // 关联字段可用来做「本机构」收窄。⇒ 改为**仅平台管理员**（审批本就是平台级管理动作）。
+    if (!isPlatformAdmin(callerId)) {
+      return res.status(403).json(error('无权审批动员，仅平台管理员可执行'))
     }
     // approvedBy 同样取自 token（原取自 body，可伪造审批人留痕）。
     const mob = get<{ leader_id: string }>('SELECT leader_id FROM emergency_mobilizations WHERE id=?', req.params.id)
+    // ★ 顺带修健壮性：此前动员不存在时 0 行 UPDATE 仍返回「已批准」（假成功）。
+    if (!mob) return res.status(404).json(error('动员不存在'))
     db.prepare("UPDATE emergency_mobilizations SET status='active', approved_by=?, approved_at=datetime('now') WHERE id=?").run(callerId, req.params.id)
     if (mob) db.prepare('UPDATE users SET is_organizer = 1 WHERE id = ?').run(mob.leader_id)
     res.json(success(null, '已批准'))

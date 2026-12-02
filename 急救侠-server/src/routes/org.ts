@@ -177,8 +177,11 @@ orgRouter.post('/', authMiddleware, (req, res) => {
 /* ──── Members ──── */
 
 // GET /api/org/:id/members — list members
-orgRouter.get('/:id/members', (req, res) => {
+// ★ 扇出审计 [4]：此前**匿名**可读整份成员名册（姓名/等级/救援次数/证书数）。
+// 现要求本机构 admin/manager。
+orgRouter.get('/:id/members', authMiddleware, (req, res) => {
   try {
+    if (denyUnlessOrgManager(req, res, req.params.id)) return
     const rows = all<OrgMemberJoinedRow>(`
       SELECT om.*, u.name as user_name, u.avatar as user_avatar, u.tier as user_tier,
              u.rescue_count as rescue_count
@@ -245,8 +248,11 @@ orgRouter.delete('/:id/members/:userId', authMiddleware, (req, res) => {
 /* ──── Certificates ──── */
 
 // GET /api/org/:id/certificates — list all member certificates
-orgRouter.get('/:id/certificates', (req, res) => {
+// ★ 扇出审计 [5]：此前**匿名**可读全部成员证书（含 userId / userName / fileUrl），
+// 且不受 `users.is_public` 约束 —— 比公开验真页更宽松。现要求本机构 admin/manager。
+orgRouter.get('/:id/certificates', authMiddleware, (req, res) => {
   try {
+    if (denyUnlessOrgManager(req, res, req.params.id)) return
     const rows = all<CertificateJoinedRow>(`
       SELECT c.*, u.name as user_name
       FROM certificates c
@@ -286,8 +292,10 @@ orgRouter.get('/:id/certificates', (req, res) => {
 })
 
 // GET /api/org/:id/certificates/expiring — expiring within 30 days
-orgRouter.get('/:id/certificates/expiring', (req, res) => {
+// ★ 扇出审计 [5]：同 `/:id/certificates`。
+orgRouter.get('/:id/certificates/expiring', authMiddleware, (req, res) => {
   try {
+    if (denyUnlessOrgManager(req, res, req.params.id)) return
     const thirtyDays = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
     const today = new Date().toISOString().split('T')[0]
     const rows = all<CertificateJoinedRow>(`
@@ -379,8 +387,10 @@ orgRouter.post('/:id/certificates', authMiddleware, (req, res) => {
 })
 
 // GET /api/org/:id/notifications — list notifications
-orgRouter.get('/:id/notifications', (req, res) => {
+// ★ 扇出审计 [6]：此前**匿名**可枚举机构内部通知（含成员姓名与获证事件）。
+orgRouter.get('/:id/notifications', authMiddleware, (req, res) => {
   try {
+    if (denyUnlessOrgManager(req, res, req.params.id)) return
     const rows = all<NotificationRow>(
       'SELECT * FROM notifications WHERE org_id = ? ORDER BY created_at DESC LIMIT 30',
       req.params.id
