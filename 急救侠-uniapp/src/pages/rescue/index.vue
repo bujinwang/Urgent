@@ -97,23 +97,24 @@
         <text class="step-action-label">{{ isDrill ? $t('rescue.step1.action.drill') : $t('rescue.step1.action.real') }}</text>
         <text class="step-quote">{{ $t('rescue.step1.quote') }}</text>
         <view class="step-tasks">
-          <view class="step-task done">
-            <view class="step-task-check">✓</view>
+          <!-- 真实态不得把「尚未发生的动作」渲染成绿色 done（P0-4 延伸）。 -->
+          <view class="step-task" :class="isDrill ? 'done' : 'active'">
+            <view class="step-task-check" :class="{ todo: !isDrill }" :style="isDrill ? '' : 'background:#F59E0B;'">{{ isDrill ? '✓' : '⚡' }}</view>
             <view class="step-task-text">
               <strong>{{ isDrill ? $t('rescue.step1.taskCall.drill') : $t('rescue.step1.taskCall.real') }}</strong>
               <view v-if="isDrill" class="step-task-sub">{{ $t('rescue.step1.taskCallSubDrill') }}</view>
               <view v-else class="step-task-sub">{{ $t('rescue.step1.taskCallSubReal') }}</view>
             </view>
           </view>
-          <view class="step-task done">
-            <view class="step-task-check">✓</view>
+          <view class="step-task" :class="isDrill ? 'done' : ''">
+            <view class="step-task-check" :class="{ todo: !isDrill }">{{ isDrill ? '✓' : '→' }}</view>
             <view class="step-task-text">
               <strong>{{ isDrill ? $t('rescue.step1.taskVolunteers.drill') : $t('rescue.step1.taskVolunteers.real') }}</strong>
               <view class="step-task-sub">{{ $t('rescue.step1.taskVolunteersSub') }}</view>
             </view>
           </view>
-          <view class="step-task active">
-            <view class="step-task-check" style="background:#F59E0B;">⚡</view>
+          <view class="step-task" :class="isDrill ? 'active' : ''">
+            <view class="step-task-check" :class="{ todo: !isDrill }" :style="isDrill ? 'background:#F59E0B;' : ''">{{ isDrill ? '⚡' : '→' }}</view>
             <view class="step-task-text">
               <strong>{{ isDrill ? $t('rescue.step1.taskTeam.drill') : $t('rescue.step1.taskTeam.real') }}</strong>
               <view class="step-task-sub">{{ $t('rescue.step1.taskTeamSub') }}</view>
@@ -603,15 +604,18 @@ onUnmounted(() => stopAll())
 .decision-other-desc { font-size: 20rpx; color: var(--ds-dark-text-sub); margin-top: 4rpx; display: block; }
 .decision-legal { display: flex; align-items: center; gap: 20rpx; justify-content: center; font-size: 22rpx; color: var(--ds-dark-text-sub); font-family: var(--mono); padding: 0 40rpx 48rpx; }
 
-.step-progress { display: flex; align-items: center; padding: 16rpx 40rpx 72rpx; }
+.step-progress { display: flex; align-items: center; justify-content: space-between; padding: 16rpx 40rpx 72rpx; }
 .step-pill { width: 72rpx; height: 72rpx; border-radius: 50%; background: rgba(255,255,255,0.1); border: 1.5px solid var(--ds-dark-border); display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-weight: 700; font-size: 28rpx; color: var(--ds-dark-text-sub); position: relative; flex-shrink: 0; z-index: 1;
   &.active{background:var(--rescue-red);border-color:var(--rescue-red);color:#fff;box-shadow:0 0 32rpx rgba(192,57,43,0.5);}
   &.done{background:rgba(52,210,119,0.2);border-color:var(--green);color:var(--green);}
 }
-.step-pill+.step-pill{margin-left:8rpx;}
+/* 胶囊由 space-between 均分；不再用固定 margin，避免与标签宽度叠加。 */
+.step-pill+.step-pill{margin-left:0;}
 /* P1-1：固定 72rpx + nowrap 会把 "Compress"/"Ventilate" 挤出/叠在一起。
    标签放宽到 132rpx、允许两行；容器补底部 padding，避免压到步骤卡。 */
-.step-pill-label{position:absolute;bottom:-56rpx;left:50%;transform:translateX(-50%);width:132rpx;font-size:18rpx;font-weight:500;line-height:1.15;text-align:center;white-space:normal;color:var(--ds-dark-text-sub);}
+/* 胶囊用 space-between 均分（中心间距 ≈150rpx），标签宽 96rpx 足以单行放下
+   "Compress"/"Ventilate"；不再用 break-word（避免 "Ventilat e" 断词）。 */
+.step-pill-label{position:absolute;bottom:-56rpx;left:50%;transform:translateX(-50%);width:96rpx;font-size:16rpx;font-weight:500;line-height:1.12;text-align:center;white-space:normal;color:var(--ds-dark-text-sub);}
 .step-pill.active .step-pill-label{color:#fff;}
 
 .cpr-step-card{padding:48rpx 40rpx 40rpx;text-align:center;}

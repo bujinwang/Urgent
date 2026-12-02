@@ -72,7 +72,7 @@ export default {
     finish: {
       takeover: '120 has taken over',
       title: '120 paramedics have taken over',
-      sub: 'Keep compressing until they take over',
+      sub: 'Hand over to the paramedics and follow their instructions',
       end: 'End guidance',
       support: 'Your help is recorded · protected under Civil Code, Art. 184',
       drillTitle: 'Drill complete',
@@ -125,19 +125,19 @@ export default {
     },
 
     step1: {
-      action: { drill: 'Drill · Simulating dispatch', real: 'Dispatching · Just get ready to compress' },
-      quote: '"Help is on the way! Clear the area, get ready to compress!"',
-      taskCall: { drill: '[Drill] Simulating a call to 120', real: '120 called automatically' },
+      action: { drill: 'Drill · Simulating dispatch', real: 'Call 120 now · get ready to compress' },
+      quote: '"Clear the area, get ready to compress!"',
+      taskCall: { drill: '[Drill] Simulating a call to 120', real: 'Call 120 now' },
       taskCallSubDrill: '(no real call will be made)',
-      taskCallSubReal: 'Your exact location has been sent',
-      taskVolunteers: { drill: '[Drill] Simulating notice to volunteers within 5km', real: '8 volunteers within 5km notified' },
-      taskVolunteersSub: 'Nearest simulated distance 240m · ETA 3 min',
-      taskTeam: { drill: '[Drill] 3 volunteer roles assigned (simulated)', real: 'A 3-person volunteer team has split up and responded' },
-      taskTeamSub: 'Compressor 240m · AED 100m · Recorder 310m',
+      taskCallSubReal: 'This app will not dial or send your location',
+      taskVolunteers: { drill: '[Drill] Simulating notice to volunteers within 5km', real: 'Ask bystanders to help' },
+      taskVolunteersSub: 'Have them take over compressions and fetch an AED',
+      taskTeam: { drill: '[Drill] 3 volunteer roles assigned (simulated)', real: 'Assign roles on site: compress / fetch AED / record' },
+      taskTeamSub: 'Direct people around you — do not wait for automatic dispatch',
       taskHelper: 'Tap here · get a bystander to scan and help',
       detail: {
         drill: '<strong style="color:#FF8B5B;">This is a drill — no real resources will be dispatched</strong>. Follow the voice prompts to practice the full CPR sequence.<br>Put your phone down and get ready to start compressions with the voice guidance.',
-        real: '<strong style="color:#FF8B5B;">You do not need to find an AED yourself</strong>. The system has dispatched the compressor, AED and recorder roles in sync.<br>Put your phone down and get ready to start compressions with the voice guidance.',
+        real: '<strong style="color:#FF8B5B;">This app does not dispatch anyone</strong>. If there is an AED nearby, ask someone to fetch it. Keep compressing and follow the voice guidance.',
       },
       start: 'Called for help · Start now',
     },
@@ -208,7 +208,7 @@ export default {
       drillDesc: 'Relax and follow the voice prompts to practice the full flow',
       body: {
         drill: 'You are about to enter a CPR practice drill. The system will simulate calling 120 and notifying nearby volunteers to help you learn every step of a real emergency.',
-        real: 'You are about to start a real emergency rescue. The system will automatically call 120, notify nearby volunteers, and record the time and account of this trigger for anti-abuse purposes (your exact location is not recorded).',
+        real: 'You are about to start a real emergency rescue. Make sure you have called, or are calling, 120. This app will not dial for you, will not dispatch volunteers, and will not upload your exact location; it only records the time and account of this trigger for anti-abuse purposes.',
       },
       check: {
         drill: 'I understand this is a drill and 120 will not actually be called',
@@ -232,7 +232,7 @@ export default {
 
     voice: {
       step1Drill: 'Drill mode. Dispatch simulated. Clear the area, get ready to compress.',
-      step1: 'Help is on the way. Clear the area, get ready to compress.',
+      step1: 'Call 120 now. Clear the area, get ready to compress.',
       step2: 'Tap both shoulders and shout loudly into their ear. Watch for any response.',
       aed0: 'Everyone stand clear. The AED is analyzing the heart rhythm.',
       aed1: 'Stand clear. Press the shock button.',
@@ -690,7 +690,7 @@ export default {
     next: 'Next',
     start: 'Get started',
     slides: {
-      sos: { title: 'One-tap SOS', desc: 'In an emergency, send an SOS signal with one tap. Nearby first-aid volunteers are notified immediately and come to help.' },
+      sos: { title: 'One-tap SOS', desc: 'In an emergency, one tap opens step-by-step guidance: call 120, ask bystanders for help, and follow the steps.' },
       aed: { title: 'AED navigation', desc: 'See nearby AED locations, status and availability in real time. Retrieve one quickly and seize the golden minutes.' },
       learn: { title: 'First-aid learning', desc: 'CPR, AED guidance, bleeding control… learn first-aid skills anytime, anywhere and become a life guardian.' },
       push: { title: 'Push notifications', desc: 'With notifications on, you will be alerted first about new rescue tasks, drills or AED maintenance reminders.' },
