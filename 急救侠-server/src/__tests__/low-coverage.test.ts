@@ -114,12 +114,30 @@ describe('Low-coverage: video routes', () => {
 describe('Low-coverage: wildlife routes', () => {
   beforeEach(() => { seedTestData() })
 
-  it('POST /api/wildlife/report rejects non-wildlife user', async () => {
+  // ★ 安全收敛：该端点现要求登录 + 身份取自令牌（此前匿名 + body.userId）。
+  it('匿名 ⇒ 401', async () => {
     const res = await request(server)
       .post('/api/wildlife/report')
       .send({ userId: 'user_001', species: 'test' })
+    expect(res.status).toBe(401)
+  })
+
+  it('POST /api/wildlife/report rejects non-wildlife user', async () => {
+    const res = await request(server)
+      .post('/api/wildlife/report')
+      .set('Authorization', `Bearer ${userToken('user_001')}`)
+      .send({ species: 'test' })
     expect(res.status).toBe(200)
     expect(res.body.code).toBe(-1)
+  })
+
+  it('未知分类被拒（此前可用 category=xxx 绕过兴趣校验）', async () => {
+    const res = await request(server)
+      .post('/api/wildlife/report')
+      .set('Authorization', `Bearer ${userToken('user_001')}`)
+      .send({ category: 'bogus', species: 'test' })
+    expect(res.body.code).toBe(-1)
+    expect(res.body.message).toContain('不支持')
   })
 })
 

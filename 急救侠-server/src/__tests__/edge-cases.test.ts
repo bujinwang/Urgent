@@ -116,19 +116,31 @@ describe('Edge Cases', () => {
       expect(res.body.data).toEqual([])
     })
 
+    // ★ 安全收敛：该端点现要求登录 ⇒ 边界用例必须带令牌。
+    const auth = () => ({ Authorization: `Bearer ${userToken()}` })
+
     it('progress for non-existent course', async () => {
       const res = await request(server)
         .post('/api/learn/progress')
+        .set(auth())
         .send({ courseId: 'zzz', progress: 0.5 })
       expect(res.status).toBe(200)
     })
 
-    it('progress with partial data defaults progress to 0', async () => {
+    it('progress with missing progress ⇒ 参数不完整（不再静默写 NaN）', async () => {
       const res = await request(server)
         .post('/api/learn/progress')
+        .set(auth())
         .send({ courseId: 'course_001' })
-      // Partial data — route should handle missing progress
-      expect([200, 500]).toContain(res.status)
+      expect(res.status).toBe(200)
+      expect(res.body.code).toBe(-1)
+    })
+
+    it('匿名 ⇒ 401', async () => {
+      const res = await request(server)
+        .post('/api/learn/progress')
+        .send({ courseId: 'course_001', progress: 0.5 })
+      expect(res.status).toBe(401)
     })
   })
 

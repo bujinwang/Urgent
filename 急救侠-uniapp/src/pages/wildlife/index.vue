@@ -64,6 +64,7 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useUserStore } from '@/stores/user'
 import { getLocation } from '@/utils/location'
+import { request } from '@/api'
 const U='/api',s=useUserStore()
 const tab=ref<'wildlife'|'pet'|'rescue'>('wildlife'),ar=ref<any[]>([]),tasks=ref<any[]>([])
 const showReport=ref(false),gpsDone=ref(false)
@@ -116,20 +117,26 @@ async function lt(){try{tasks.value=(await fetch(`${U}/wildlife/rescue`).then(r=
 function tp(){uni.chooseImage({count:1,sizeType:['compressed'],success:async(res)=>{const p=Array.isArray(res.tempFilePaths)?res.tempFilePaths[0]:res.tempFilePaths;if(!p)return;const fs=uni.getFileSystemManager(),b64=fs.readFileSync(p,'base64'),m=p.endsWith('.png')?'image/png':'image/jpeg';try{const r=await fetch(`${U}/upload`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:`data:${m};base64,${b64}`})}).then(r=>r.json());if(r.code===0)form.value.photos.push(r.data.url)}catch(e){uni.showToast({title:'上传失败',icon:'none'})}}})}
 function rp(i:number){form.value.photos.splice(i,1)}
 function pv(url:string){uni.previewImage({urls:[url]})}
+// ★ 安全收敛：`/wildlife/report` 现要求登录，上报人身份由服务端从令牌派生
+// ⇒ 不再发送 `userId`/`userName`；且必须走 `request`（裸 fetch 不带 Authorization 会 401）。
 async function sub(){
   const f=form.value
-  const res=await fetch(`${U}/wildlife/report`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-    category:f.category,species:f.species,description:f.description,
-    location:f.notes,lat:f.lat,lng:f.lng,
-    photos:f.photos.join(','),userId:s.profile.id,userName:s.profile.name,
-  })})
-  const body=await res.json()
-  if(body.code!==0){uni.showToast({title:body.message||'上报失败',icon:'none'});return}
+  try {
+    await request({ url: '/wildlife/report', method: 'POST', data: {
+      category:f.category,species:f.species,description:f.description,
+      location:f.notes,lat:f.lat,lng:f.lng,photos:f.photos.join(','),
+    }})
+  } catch (e:any) {
+    uni.showToast({title:e?.message||'上报失败',icon:'none'});return
+  }
   uni.showToast({title:'已上报',icon:'success'})
   showReport.value=false
   formReset()
   lr()
 }
+// ★ 注意：`/wildlife/rescue` 仍以 `leaderId` 作为「发起人」参数（服务端据此校验
+// 保护机构成员资格）。它**不是**调用者身份 —— 该端点的身份判据是机构成员关系，
+// 不在本轮匿名写端点的收敛范围内（见审计报告 §3.3「已有正确做法」）。
 async function cr(r:any){await fetch(`${U}/wildlife/rescue`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:`${r.species}救助`,species:r.species,description:r.description,address:r.location,lat:r.lat,lng:r.lng,leaderId:s.profile.id,leaderName:s.profile.name,reportId:r.id})});lr();lt()}
 async function nc(){uni.showModal({title:'通知保护机构',content:'请拨打当地林业部门电话。\n\n深圳市野生动植物保护管理处：0755-xxxxxxx',showCancel:false,confirmText:'知道了'})}
 function sc(s:string){return{pending:'#F59E0B',active:'#34D277',completed:'#8E8E8E'}[s]||'#6B7280'}

@@ -2,6 +2,7 @@ import { Router } from 'express'
 import db, { get, all } from '../db'
 import { success, error } from '../types'
 import type { StrayAnimalRow, AnimalCareRecordRow, AnimalHealthRecordRow } from '../types/rows'
+import { authMiddleware, identityOf } from '../middleware/auth'
 
 export const animalRouter = Router()
 
@@ -22,30 +23,40 @@ animalRouter.get('/:id', (req, res) => {
   } catch (e: any) { res.status(500).json(error(e.message)) }
 })
 
-animalRouter.post('/', (req, res) => {
+// ★ 安全收敛（2026-12-01）：此前匿名 + body.createdBy ⇒ 可伪造他人建档。
+// 现要求登录，建档人取自令牌。
+animalRouter.post('/', authMiddleware, (req, res) => {
   try {
-    const { name, species, color, size, features, photos, location, lat, lng, createdBy } = req.body
+    const createdBy = identityOf(req)
+    if (!createdBy) return res.status(401).json(error('未登录'))
+    const { name, species, color, size, features, photos, location, lat, lng } = req.body
     if (!species) return res.json(error('物种不能为空'))
     const aid = 'sa_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)
-    db.prepare('INSERT INTO stray_animals (id,name,species,color,size,features,photos,location,lat,lng,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(aid, name||'', species, color||'', size||'', features||'', photos||'', location||'', lat||0, lng||0, createdBy||'')
+    db.prepare('INSERT INTO stray_animals (id,name,species,color,size,features,photos,location,lat,lng,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(aid, name||'', species, color||'', size||'', features||'', photos||'', location||'', lat||0, lng||0, createdBy)
     res.json(success({ id: aid }, '已创建档案'))
   } catch (e: any) { res.status(500).json(error(e.message)) }
 })
 
-animalRouter.post('/:id/care', (req, res) => {
+// ★ 安全收敛：此前匿名 + body.userId ⇒ 可冒充他人记录照护。现记录人取自令牌。
+animalRouter.post('/:id/care', authMiddleware, (req, res) => {
   try {
-    const { userId, userName, careType, description, photos, lat, lng } = req.body
-    if (!userId) return res.json(error('userId 不能为空'))
-    db.prepare('INSERT INTO animal_care_records (id,animal_id,user_id,user_name,care_type,description,photos,lat,lng) VALUES (?,?,?,?,?,?,?,?,?)').run('acr_'+Date.now() + '_' + Math.random().toString(36).slice(2, 6), req.params.id, userId, userName||'', careType||'feeding', description||'', photos||'', lat||0, lng||0)
+    const userId = identityOf(req)
+    if (!userId) return res.status(401).json(error('未登录'))
+    const userName = (get<{ name: string }>('SELECT name FROM users WHERE id = ?', userId))?.name || ''
+    const { careType, description, photos, lat, lng } = req.body
+    db.prepare('INSERT INTO animal_care_records (id,animal_id,user_id,user_name,care_type,description,photos,lat,lng) VALUES (?,?,?,?,?,?,?,?,?)').run('acr_'+Date.now() + '_' + Math.random().toString(36).slice(2, 6), req.params.id, userId, userName, careType||'feeding', description||'', photos||'', lat||0, lng||0)
     res.json(success(null, '已记录'))
   } catch (e: any) { res.status(500).json(error(e.message)) }
 })
 
-animalRouter.post('/:id/health', (req, res) => {
+// ★ 安全收敛：同上，记录人取自令牌。
+animalRouter.post('/:id/health', authMiddleware, (req, res) => {
   try {
-    const { userId, userName, checkType, findings, vetName, photos } = req.body
-    if (!userId) return res.json(error('userId 不能为空'))
-    db.prepare('INSERT INTO animal_health_records (id,animal_id,user_id,user_name,check_type,findings,vet_name,photos) VALUES (?,?,?,?,?,?,?,?)').run('ahr_'+Date.now() + '_' + Math.random().toString(36).slice(2, 6), req.params.id, userId, userName||'', checkType||'general', findings||'', vetName||'', photos||'')
+    const userId = identityOf(req)
+    if (!userId) return res.status(401).json(error('未登录'))
+    const userName = (get<{ name: string }>('SELECT name FROM users WHERE id = ?', userId))?.name || ''
+    const { checkType, findings, vetName, photos } = req.body
+    db.prepare('INSERT INTO animal_health_records (id,animal_id,user_id,user_name,check_type,findings,vet_name,photos) VALUES (?,?,?,?,?,?,?,?)').run('ahr_'+Date.now() + '_' + Math.random().toString(36).slice(2, 6), req.params.id, userId, userName, checkType||'general', findings||'', vetName||'', photos||'')
     res.json(success(null, '已记录'))
   } catch (e: any) { res.status(500).json(error(e.message)) }
 })

@@ -2,19 +2,41 @@ import { Router } from 'express'
 import db, { get, all } from '../db'
 import { success, error } from '../types'
 import type { WildlifeReportRow, WildlifeRescueTaskRow, WildlifeOrgRow } from '../types/rows'
+import { authMiddleware, identityOf } from '../middleware/auth'
 
 export const wildlifeRouter = Router()
 
-wildlifeRouter.post('/report', (req, res) => {
+/** 允许的上报分类（白名单 ⇒ 未知分类不能用来跳过下面的兴趣校验）。 */
+const REPORT_CATEGORIES: readonly string[] = ['pet', 'wildlife']
+
+/**
+ * ★ 安全收敛（2026-12-01）：
+ * ① 此前匿名 + `body.userId` ⇒ 可冒充他人上报；
+ * ② 志愿类型校验只在 `category==='wildlife'` 分支做，而 `cat` 取自 body
+ *    ⇒ 传 `category='pet'`（或任意未识别值）即可**绕过**校验后写入同一张表。
+ * 现改为：登录 + 身份取自令牌 + **按白名单分类**校验**令牌用户本人**的兴趣方向。
+ * （分类语义保持不变：wildlife 需 wildlife 兴趣；pet 需 pet 或 wildlife 兴趣。）
+ */
+wildlifeRouter.post('/report', authMiddleware, (req, res) => {
   try {
-    const { userId, userName, category, species, description, lat, lng, location, photos } = req.body
-    if (!userId || !species) return res.json(error('参数不完整'))
+    const userId = identityOf(req)
+    if (!userId) return res.status(401).json(error('未登录'))
+    const { category, species, description, lat, lng, location, photos } = req.body
+    if (!species) return res.json(error('参数不完整'))
     const cat = category || 'wildlife'
-    if (cat === 'wildlife') {
-      const user = get<{ volunteer_type: string }>("SELECT volunteer_type FROM users WHERE id=? AND volunteer_type LIKE '%wildlife%'", userId)
-      if (!user) return res.json(error('仅选择野生动物救援的用户可上报'))
-    }
-    db.prepare('INSERT INTO wildlife_reports (id,user_id,user_name,category,species,description,lat,lng,location,photos) VALUES (?,?,?,?,?,?,?,?,?,?)').run('wr_'+Date.now() + '_' + Math.random().toString(36).slice(2, 6), userId, userName||'', cat, species, description||'', lat||0, lng||0, location||'', photos||'')
+    if (!REPORT_CATEGORIES.includes(cat)) return res.json(error('不支持的上报分类'))
+
+    // 以**令牌身份**（而非 body.userId）校验兴趣方向
+    const user = get<{ volunteer_type: string; name: string }>(
+      'SELECT volunteer_type, name FROM users WHERE id=?',
+      userId
+    )
+    if (!user) return res.status(401).json(error('用户不存在'))
+    const vt = user.volunteer_type || ''
+    const allowed = cat === 'wildlife' ? vt.includes('wildlife') : (vt.includes('pet') || vt.includes('wildlife'))
+    if (!allowed) return res.json(error('仅选择对应救援方向的用户可上报'))
+
+    db.prepare('INSERT INTO wildlife_reports (id,user_id,user_name,category,species,description,lat,lng,location,photos) VALUES (?,?,?,?,?,?,?,?,?,?)').run('wr_'+Date.now() + '_' + Math.random().toString(36).slice(2, 6), userId, user.name || '', cat, species, description||'', lat||0, lng||0, location||'', photos||'')
     res.json(success(null, '已上报'))
   } catch (e: any) { res.status(500).json(error(e.message)) }
 })

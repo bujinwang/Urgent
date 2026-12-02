@@ -77,7 +77,8 @@ function careLabel(t:string){return t==='feeding'?'🍽️ 喂食':t==='check'?'
 async function create(){
   if(!form.value.species){uni.showToast({title:'请填写物种',icon:'none'});return}
   try {
-    await request({url:'/animals',method:'POST',data:{...form.value,createdBy:s.profile.id}})
+    // ★ 安全收敛：建档人由服务端从令牌派生 ⇒ 不再发送 createdBy。
+    await request({url:'/animals',method:'POST',data:{...form.value}})
     uni.showToast({title:'已登记',icon:'success'});showForm.value=false
     form.value={species:'',name:'',color:'',size:'',features:'',location:''};load()
   } catch (e:any) {
@@ -92,8 +93,9 @@ async function submitLog(){
   if(!logForm.value.description){uni.showToast({title:'请填写描述',icon:'none'});return}
   const d=detail.value;if(!d)return
   try {
-    if(logMode.value==='care')await request({url:`/animals/${d.id}/care`,method:'POST',data:{userId:s.profile.id,userName:s.profile.name,careType:logForm.value.careType,description:logForm.value.description}})
-    else await request({url:`/animals/${d.id}/health`,method:'POST',data:{userId:s.profile.id,userName:s.profile.name,checkType:logForm.value.checkType,findings:logForm.value.description,vetName:logForm.value.vetName}})
+    // ★ 安全收敛：记录人由服务端从令牌派生 ⇒ 不再发送 userId/userName。
+    if(logMode.value==='care')await request({url:`/animals/${d.id}/care`,method:'POST',data:{careType:logForm.value.careType,description:logForm.value.description}})
+    else await request({url:`/animals/${d.id}/health`,method:'POST',data:{checkType:logForm.value.checkType,findings:logForm.value.description,vetName:logForm.value.vetName}})
     uni.showToast({title:'已记录',icon:'success'});logMode.value=''
     try{detail.value=await request({url:`/animals/${d.id}`});detailIcon.value=animalIcon(detail.value.species)}catch{}
   } catch (e:any) {
