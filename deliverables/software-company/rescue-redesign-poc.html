@@ -1,0 +1,1534 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Rescue / CPR 重设计 · 可视 POC（演练 + 中文 + 屏 A 默认）</title>
+<!--
+  独立可视 POC。约束：
+  1) 不修改任何生产文件 / i18n 文件；本文件内 data-i18n 字典仅用于演示。
+  2) 无外部依赖 / CDN / 字体 / 图片请求；file:// 可直接打开。
+  3) 默认 = 演练 + 中文 + 屏 A（安全默认）。
+  4) 顶部控制条仅为演示；真实 App 不得在急救中切语言、不得绕过二次确认闸门。
+-->
+<style>
+:root {
+  /* === Phase 1 原语（数值照抄，勿改） === */
+  --ds-red-500:#C0392B;
+  --ds-red-700:#8B2A1F;
+  --ds-red-300:#FF6B5B;
+  --ds-amber-500:#F59E0B;
+  --ds-amber-700:#92400E;
+  --ds-green-700:#176B47;
+  --ds-green-500:#34D277;
+  --ds-gray-900:#1A1A1A;
+  --ds-gray-700:#4A4A4A;
+  --ds-gray-500:#6B7280;
+  --ds-gray-300:#D1D5DB;
+  --ds-gray-200:#E8E4DD;
+  --ds-gray-100:#F4F1EA;
+  --ds-paper:#FAFAF7;
+  --ds-white:#FFFFFF;
+
+  /* === Phase 1 暗色任务皮肤 CPR（数值照抄，勿改） === */
+  --ds-bg:#1A0907;
+  --ds-bg-raised:#2A0F0C;
+  --ds-surface:#241210;
+  --ds-text:#F5F5F4;
+  --ds-text-sub:#B8BCC4;
+  --ds-text-muted:#9AA0A6;
+  --ds-border:rgba(255,255,255,.35);
+  --ds-action-bg:#C0392B;
+  --ds-emergency-accent:#FF6B5B;
+  --ds-warning:#F59E0B; /* 绝不能配白字 */
+
+  /* === 间距 === */
+  --ds-space-1:2px;
+  --ds-space-2:4px;
+  --ds-space-3:8px;
+  --ds-space-4:12px;
+  --ds-space-5:16px;
+  --ds-space-6:20px;
+  --ds-space-7:24px;
+  --ds-space-8:32px;
+  --ds-space-9:40px;
+  --ds-gutter:16px;
+
+  /* === 字号：急救正文硬下限 14px === */
+  --ds-fs-xs:12px;
+  --ds-fs-sm:13px;
+  --ds-fs-body:14px;
+  --ds-fs-md:16px;
+  --ds-fs-lg:18px;
+  --ds-fs-xl:22px;
+  --ds-fs-2xl:28px;
+  --ds-fs-3xl:36px;
+  --ds-fs-count:52px; /* 节拍计数 48-56px */
+
+  /* === 圆角 === */
+  --ds-radius-xs:4px;
+  --ds-radius-sm:8px;
+  --ds-radius-md:12px;
+  --ds-radius-lg:16px;
+  --ds-radius-xl:24px;
+  --ds-radius-pill:999px;
+
+  /* === 阴影 === */
+  --ds-elev-1:0 1px 2px rgba(16,24,40,.06);
+  --ds-elev-3:0 8px 24px rgba(16,24,40,.18);
+  --ds-elev-emergency:0 8px 24px rgba(192,57,43,.28); /* 只给 SOS */
+
+  /* === 触控与动效 === */
+  --ds-tap-min:44px;
+  --ds-tap-hero:56px;
+  --ds-beat:0.545s; /* ≈1.83Hz，<3Hz 光敏阈值 */
+  --ds-safe-bottom:calc(16px + env(safe-area-inset-bottom));
+
+  /* 派生别名（仍引用上面的原语，便于局部微调） */
+  --ds-hairline:rgba(255,255,255,.35);
+  --ds-num-tabular:tabular-nums;
+}
+
+*, *::before, *::after { box-sizing:border-box; }
+* { margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+[hidden] { display:none !important; }
+
+html, body {
+  min-height:100%;
+  background:#101010;
+  color:var(--ds-text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans",sans-serif;
+  font-size:var(--ds-fs-body);
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+button, a { font:inherit; color:inherit; }
+button { border:0; background:none; cursor:pointer; }
+a { text-decoration:none; }
+:focus-visible { outline:2px solid var(--ds-emergency-accent); outline-offset:2px; }
+.num { font-variant-numeric:var(--ds-num-tabular); font-feature-settings:"tnum" 1; }
+
+.stage {
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:var(--ds-space-4);
+  padding:var(--ds-space-5) var(--ds-space-4) var(--ds-space-9);
+}
+
+/* ---------- 演示控制条（不属于产品界面） ---------- */
+.demo-bar {
+  width:390px;
+  max-width:100%;
+  background:var(--ds-gray-900);
+  border:1px solid var(--ds-hairline);
+  border-radius:var(--ds-radius-lg);
+  padding:var(--ds-space-4);
+  box-shadow:var(--ds-elev-3);
+}
+.demo-head { display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--ds-space-2) var(--ds-space-3); margin-bottom:var(--ds-space-3); }
+.demo-head strong { font-size:var(--ds-fs-sm); letter-spacing:.06em; color:var(--ds-text); }
+.demo-note { font-size:var(--ds-fs-xs); color:var(--ds-text-sub); line-height:1.45; }
+.demo-row { display:flex; align-items:center; gap:var(--ds-space-2); margin-top:var(--ds-space-2); flex-wrap:wrap; }
+.demo-label { min-width:32px; font-size:var(--ds-fs-xs); color:var(--ds-text-muted); }
+.seg {
+  min-height:var(--ds-tap-min);
+  padding:0 var(--ds-space-4);
+  border-radius:var(--ds-radius-pill);
+  border:1px solid var(--ds-hairline);
+  background:transparent;
+  color:var(--ds-text-sub);
+  font-size:var(--ds-fs-sm);
+  font-weight:600;
+  transition:background-color .15s ease, color .15s ease;
+}
+.seg[aria-pressed="true"] { background:var(--ds-bg-raised); color:var(--ds-text); border-color:var(--ds-emergency-accent); }
+.seg[data-mode="real"][aria-pressed="true"] { border-color:var(--ds-red-300); }
+.seg[data-mode="drill"][aria-pressed="true"] { border-color:var(--ds-warning); color:var(--ds-warning); }
+.seg[data-screen-btn][aria-pressed="true"] { border-color:var(--ds-red-300); }
+
+/* ---------- 手机画布 ---------- */
+.phone {
+  position:relative;
+  width:390px;
+  max-width:100%;
+  height:min(820px, calc(100vh - 190px));
+  min-height:600px;
+  background:var(--ds-bg);
+  border:1px solid var(--ds-hairline);
+  border-radius:var(--ds-radius-xl);
+  overflow:hidden;
+  box-shadow:var(--ds-elev-3);
+}
+.phone-scroll { height:100%; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+.app {
+  min-height:100%;
+  padding-bottom:var(--ds-safe-bottom);
+  background:linear-gradient(180deg,var(--ds-bg-raised) 0%,var(--ds-bg) 22%);
+}
+
+/* ---------- 通用状态条 / 顶栏 ---------- */
+.status-strip {
+  display:flex;
+  align-items:center;
+  gap:var(--ds-space-2);
+  min-height:var(--ds-tap-min);
+  padding:var(--ds-space-3) var(--ds-gutter);
+  font-size:var(--ds-fs-sm);
+  font-weight:700;
+  border-bottom:1px solid var(--ds-hairline);
+}
+.status-strip.is-drill { background:rgba(245,158,11,.10); color:var(--ds-warning); }
+.status-strip.is-real { background:rgba(192,57,43,.18); color:var(--ds-red-300); }
+.status-strip .strip-icon { font-size:var(--ds-fs-md); line-height:1; }
+.status-strip .strip-text { flex:1; min-width:0; }
+
+.appbar {
+  display:flex;
+  align-items:center;
+  gap:var(--ds-space-2);
+  min-height:var(--ds-tap-min);
+  padding:var(--ds-space-3) var(--ds-gutter);
+}
+.appbar h1 {
+  flex:1;
+  min-width:0;
+  font-size:var(--ds-fs-lg);
+  font-weight:700;
+  color:var(--ds-text);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.icon-btn {
+  flex:0 0 auto;
+  width:var(--ds-tap-min);
+  height:var(--ds-tap-min);
+  border-radius:var(--ds-radius-pill);
+  border:1px solid var(--ds-hairline);
+  display:flex; align-items:center; justify-content:center;
+  font-size:var(--ds-fs-xl);
+  color:var(--ds-text);
+}
+.icon-btn.small-icon { font-size:var(--ds-fs-md); }
+.call-btn {
+  flex:0 0 auto;
+  min-width:calc(var(--ds-tap-min) + var(--ds-space-5));
+  min-height:var(--ds-tap-min);
+  padding:0 var(--ds-space-4);
+  border-radius:var(--ds-radius-pill);
+  border:1px solid var(--ds-hairline);
+  display:inline-flex; align-items:center; justify-content:center; gap:var(--ds-space-2);
+  font-weight:700;
+  color:var(--ds-text);
+  background:rgba(255,255,255,.04);
+}
+.call-btn.is-real { border-color:var(--ds-red-300); color:var(--ds-red-300); }
+.call-btn .call-icon { font-size:var(--ds-fs-md); }
+.real-call-hint {
+  padding:0 var(--ds-gutter) var(--ds-space-3);
+  font-size:var(--ds-fs-xs);
+  color:var(--ds-text-sub);
+  line-height:1.45;
+}
+
+/* ---------- 模式徽标：形状 + 文字 + 色（不只颜色） ---------- */
+.mode-badge {
+  display:inline-flex; align-items:center; gap:var(--ds-space-2);
+  min-height:32px;
+  padding:var(--ds-space-1) var(--ds-space-3);
+  border-radius:var(--ds-radius-pill);
+  border:1px solid var(--ds-hairline);
+  font-size:var(--ds-fs-xs);
+  font-weight:800;
+  letter-spacing:.03em;
+}
+.mode-badge .mode-glyph {
+  width:18px; height:18px; flex:0 0 auto;
+  display:inline-flex; align-items:center; justify-content:center;
+  font-size:11px; font-weight:900; line-height:1;
+  color:var(--ds-gray-900);
+}
+.mode-badge.is-drill { color:var(--ds-warning); background:rgba(245,158,11,.10); border-color:var(--ds-warning); }
+.mode-badge.is-drill .mode-glyph { background:var(--ds-warning); border-radius:var(--ds-radius-xs); }
+.mode-badge.is-real { color:var(--ds-red-300); background:rgba(192,57,43,.16); border-color:var(--ds-red-300); }
+.mode-badge.is-real .mode-glyph { background:var(--ds-red-300); border-radius:50%; }
+
+.badge-row { padding:var(--ds-space-3) var(--ds-gutter) 0; }
+
+/* ---------- 屏 A：决策 ---------- */
+.decision-headline { padding:var(--ds-space-6) var(--ds-gutter) var(--ds-space-7); text-align:center; }
+.decision-main { font-size:var(--ds-fs-2xl); font-weight:900; line-height:1.25; color:var(--ds-text); }
+.decision-sub { margin-top:var(--ds-space-2); font-size:var(--ds-fs-body); color:var(--ds-text-sub); }
+.hero-wrap { padding:0 var(--ds-gutter) var(--ds-space-6); }
+.sos-hero {
+  width:100%;
+  min-height:var(--ds-tap-hero);
+  padding:var(--ds-space-5);
+  border-radius:var(--ds-radius-lg);
+  background:var(--ds-action-bg);
+  box-shadow:var(--ds-elev-emergency);
+  color:var(--ds-white);
+  text-align:left;
+  display:flex; align-items:center; gap:var(--ds-space-4);
+  transition:transform .12s ease;
+}
+.sos-hero:active { transform:scale(.99); }
+.sos-hero .sos-mark {
+  flex:0 0 auto; width:40px; height:40px; border-radius:50%;
+  border:2px solid rgba(255,255,255,.9);
+  display:flex; align-items:center; justify-content:center;
+  font-size:var(--ds-fs-xl); font-weight:900; line-height:1;
+}
+.sos-hero .sos-copy { flex:1; min-width:0; }
+.sos-hero .sos-title { display:block; font-size:var(--ds-fs-xl); font-weight:900; }
+.sos-hero .sos-sub { display:block; margin-top:2px; font-size:var(--ds-fs-xs); color:rgba(255,255,255,.92); }
+.sos-hero .sos-arrow { font-size:var(--ds-fs-xl); }
+
+.panel {
+  margin:0 var(--ds-gutter) var(--ds-space-6);
+  padding:var(--ds-space-5);
+  background:var(--ds-surface);
+  border:1px solid var(--ds-hairline);
+  border-radius:var(--ds-radius-lg);
+}
+.panel-label {
+  font-size:var(--ds-fs-xs); font-weight:700; letter-spacing:.04em;
+  color:var(--ds-text-sub); margin-bottom:var(--ds-space-4);
+}
+.auto-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--ds-space-3); }
+.auto-item { min-width:0; text-align:center; font-size:var(--ds-fs-sm); color:var(--ds-text-sub); }
+.auto-icon {
+  width:40px; height:40px; margin:0 auto var(--ds-space-2);
+  border-radius:var(--ds-radius-md);
+  background:rgba(245,158,11,.14);
+  display:flex; align-items:center; justify-content:center;
+  font-size:var(--ds-fs-md);
+}
+.guide-grid { display:grid; grid-template-columns:1fr 1fr; gap:var(--ds-space-3); }
+.guide-btn {
+  min-height:var(--ds-tap-min);
+  padding:var(--ds-space-3);
+  border:1px solid var(--ds-hairline);
+  border-radius:var(--ds-radius-md);
+  background:rgba(255,255,255,.03);
+  text-align:left;
+  display:flex; align-items:center; gap:var(--ds-space-3);
+  color:var(--ds-text);
+}
+.guide-btn.wide { grid-column:span 2; }
+.guide-btn .g-emoji { flex:0 0 auto; font-size:var(--ds-fs-xl); }
+.guide-btn .g-name { display:block; font-size:var(--ds-fs-body); font-weight:700; }
+.guide-btn .g-desc { display:block; font-size:var(--ds-fs-xs); color:var(--ds-text-sub); }
+.legal {
+  padding:0 var(--ds-gutter) var(--ds-space-8);
+  text-align:center; font-size:var(--ds-fs-xs); color:var(--ds-text-sub);
+}
+.legal .dot { padding:0 var(--ds-space-2); }
+
+/* ---------- 屏 B：CPR 按压 ---------- */
+.step-progress {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:var(--ds-space-2);
+  padding:var(--ds-space-3) var(--ds-gutter) var(--ds-space-6);
+}
+.step-pill {
+  min-width:0;
+  min-height:68px;
+  padding:var(--ds-space-2) var(--ds-space-1);
+  border:1px solid var(--ds-hairline);
+  border-radius:var(--ds-radius-md);
+  background:rgba(255,255,255,.04);
+  display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:2px;
+  color:var(--ds-text-muted);
+  text-align:center;
+}
+.step-pill .step-num { font-size:var(--ds-fs-body); font-weight:800; line-height:1.15; }
+.step-pill .step-label {
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  line-clamp:2;
+  overflow:hidden;
+  max-height:2.3em;
+  white-space:normal;              /* 取消 nowrap：英文不溢出、不碰撞 */
+  overflow-wrap:anywhere;          /* Compress / Ventilate 自适应两行 */
+  word-break:break-word;
+  font-size:var(--ds-fs-xs);
+  line-height:1.15;
+}
+.step-pill.is-done { border-color:var(--ds-green-700); color:var(--ds-green-500); background:rgba(52,210,119,.10); }
+.step-pill.is-active { border-color:var(--ds-red-300); color:var(--ds-text); background:rgba(192,57,43,.24); }
+.step-pill.is-active .step-num { color:var(--ds-red-300); }
+
+.step-card { margin:0 var(--ds-gutter) var(--ds-space-6); }
+.card-head {
+  display:flex; align-items:center; justify-content:space-between; gap:var(--ds-space-2);
+  padding:var(--ds-space-3) var(--ds-space-4);
+  background:var(--ds-surface);
+  border:1px solid var(--ds-hairline);
+  border-bottom:0;
+  border-radius:var(--ds-radius-lg) var(--ds-radius-lg) 0 0;
+}
+.step-kicker { font-size:var(--ds-fs-xs); font-weight:700; letter-spacing:.08em; color:var(--ds-text-sub); }
+.bypass-chip {
+  margin:0 var(--ds-gutter) var(--ds-space-3);
+  padding:var(--ds-space-2) var(--ds-space-4);
+  border:1px solid var(--ds-warning);
+  border-radius:var(--ds-radius-sm);
+  color:var(--ds-warning);
+  font-size:var(--ds-fs-xs);
+  line-height:1.45;
+}
+.card-body {
+  padding:var(--ds-space-6) var(--ds-space-5) var(--ds-space-7);
+  background:var(--ds-surface);
+  border:1px solid var(--ds-hairline);
+  border-top:0;
+  border-radius:0 0 var(--ds-radius-lg) var(--ds-radius-lg);
+  text-align:center;
+}
+.step-title { font-size:var(--ds-fs-xl); font-weight:900; line-height:1.3; color:var(--ds-text); }
+.key-short {
+  margin:var(--ds-space-4) auto 0;
+  max-width:32em;
+  font-size:var(--ds-fs-body);
+  font-weight:700;
+  line-height:1.5;
+  color:var(--ds-text);
+}
+.key-details { margin:var(--ds-space-3) auto 0; max-width:34em; text-align:left; }
+.key-details summary {
+  min-height:var(--ds-tap-min);
+  display:flex; align-items:center; justify-content:center;
+  border:1px solid var(--ds-hairline);
+  border-radius:var(--ds-radius-sm);
+  padding:var(--ds-space-2) var(--ds-space-4);
+  font-size:var(--ds-fs-sm);
+  color:var(--ds-text-sub);
+  cursor:pointer;
+  list-style:none;
+}
+.key-details summary::-webkit-details-marker { display:none; }
+.key-details[open] summary { color:var(--ds-text); border-color:var(--ds-red-300); }
+.key-details .key-long { padding:var(--ds-space-4) var(--ds-space-2) 0; font-size:var(--ds-fs-body); line-height:1.6; color:var(--ds-text-sub); }
+
+/* 唯一一级动态元素：节拍器 */
+.metronome-wrap { display:flex; justify-content:center; padding:var(--ds-space-6) 0 var(--ds-space-5); }
+.dial {
+  position:relative;
+  width:196px; height:196px;
+  border-radius:50%;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:radial-gradient(circle at 50% 50%,rgba(192,57,43,.18) 0%,rgba(192,57,43,.06) 62%,transparent 63%);
+  isolation:isolate;
+}
+.dial .ring { position:absolute; inset:0; border-radius:50%; pointer-events:none; }
+.dial .ring-base { border:1px solid var(--ds-hairline); }
+.dial .ring-beat { border:3px solid var(--ds-action-bg); box-shadow:var(--ds-elev-emergency); transform-origin:center; }
+.dial.is-running .ring-beat { animation:beat var(--ds-beat) ease-in-out infinite; }
+.dial-count {
+  position:relative; z-index:1;
+  font-size:var(--ds-fs-count);
+  font-weight:800;
+  line-height:1;
+  letter-spacing:-.02em;
+  color:var(--ds-text);
+  font-variant-numeric:var(--ds-num-tabular);
+}
+.dial-label { position:relative; z-index:1; margin-top:var(--ds-space-3); font-size:var(--ds-fs-xs); color:var(--ds-text-sub); }
+@keyframes beat {
+  0%,100% { transform:scale(1); opacity:1; }     /* 亮度变化 0% */
+  50%     { transform:scale(1.025); opacity:.92; } /* 亮度变化 8%，≤10% */
+}
+
+.stats {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:var(--ds-space-2);
+  padding:var(--ds-space-3) var(--ds-space-2);
+  border:1px solid var(--ds-hairline);
+  border-radius:var(--ds-radius-md);
+  background:rgba(255,255,255,.02);
+}
+.stat { min-width:0; }
+.stat-label { display:block; font-size:var(--ds-fs-xs); color:var(--ds-text-muted); }
+.stat-value { display:block; margin-top:2px; font-size:var(--ds-fs-body); font-weight:700; color:var(--ds-text-sub); font-variant-numeric:var(--ds-num-tabular); }
+.stats-hint { margin-top:var(--ds-space-2); font-size:var(--ds-fs-xs); color:var(--ds-text-muted); }
+
+.aux-title { margin:var(--ds-space-6) 0 var(--ds-space-3); font-size:var(--ds-fs-xs); color:var(--ds-text-sub); text-align:left; }
+.aux-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--ds-space-3); }
+.aux-btn {
+  min-width:0;
+  min-height:var(--ds-tap-min);
+  padding:var(--ds-space-3);
+  border:1px solid var(--ds-hairline);
+  border-radius:var(--ds-radius-md);
+  background:rgba(255,255,255,.05);
+  color:var(--ds-text);
+  display:flex; align-items:center; gap:var(--ds-space-2);
+  text-align:left;
+  font-size:var(--ds-fs-body);
+}
+.aux-btn .aux-icon { flex:0 0 auto; font-size:var(--ds-fs-lg); }
+.aux-btn .aux-copy { min-width:0; }
+.aux-btn.is-warning { border-color:var(--ds-warning); color:var(--ds-warning); }
+.aux-btn.is-danger { border-color:var(--ds-red-300); color:var(--ds-red-300); }
+.aux-btn.is-info { color:var(--ds-text-sub); }
+.consent-chip {
+  margin-top:var(--ds-space-3);
+  min-height:var(--ds-tap-min);
+  padding:var(--ds-space-2) var(--ds-space-4);
+  border:1px solid var(--ds-green-500);
+  border-radius:var(--ds-radius-pill);
+  background:rgba(52,210,119,.08);
+  color:var(--ds-green-500);
+  font-size:var(--ds-fs-xs);
+}
+
+/* ---------- 屏 C：AED + 完结 ---------- */
+.c-tabs { display:flex; gap:var(--ds-space-2); padding:0 var(--ds-gutter) var(--ds-space-5); }
+.c-tab {
+  flex:1; min-height:var(--ds-tap-min);
+  border:1px solid var(--ds-hairline);
+  border-radius:var(--ds-radius-pill);
+  color:var(--ds-text-sub);
+  background:rgba(255,255,255,.03);
+  font-size:var(--ds-fs-sm); font-weight:700;
+}
+.c-tab[aria-pressed="true"] { border-color:var(--ds-red-300); color:var(--ds-text); background:rgba(192,57,43,.18); }
+.c-panel { margin:0 var(--ds-gutter) var(--ds-space-6); }
+.aed-card, .finish-card {
+  padding:var(--ds-space-5);
+  background:var(--ds-surface);
+  border:1px solid var(--ds-hairline);
+  border-radius:var(--ds-radius-lg);
+  text-align:center;
+}
+.aed-card .mode-badge, .finish-card .mode-badge { margin:0 auto var(--ds-space-5); }
+.aed-kicker { font-size:var(--ds-fs-xs); letter-spacing:.06em; font-weight:700; color:var(--ds-text-sub); }
+.aed-main { margin:var(--ds-space-3) 0; font-size:var(--ds-fs-3xl); line-height:1.2; font-weight:900; color:var(--ds-text); }
+.aed-desc { font-size:var(--ds-fs-body); color:var(--ds-text-sub); }
+.countdown {
+  margin:var(--ds-space-6) auto var(--ds-space-4);
+  max-width:260px;
+  padding:var(--ds-space-5);
+  border:1px solid var(--ds-hairline);
+  border-radius:var(--ds-radius-lg);
+  background:rgba(255,255,255,.03);
+}
+.cd-caption { font-size:var(--ds-fs-xs); color:var(--ds-text-sub); }
+.cd-line { display:flex; align-items:baseline; justify-content:center; gap:var(--ds-space-2); margin-top:var(--ds-space-2); }
+.cd-num { font-size:var(--ds-fs-count); line-height:1; font-weight:800; color:var(--ds-text); font-variant-numeric:var(--ds-num-tabular); }
+.cd-unit { font-size:var(--ds-fs-body); color:var(--ds-text-sub); font-variant-numeric:var(--ds-num-tabular); }
+.cd-track { height:6px; margin-top:var(--ds-space-4); border-radius:var(--ds-radius-pill); background:rgba(255,255,255,.12); overflow:hidden; }
+.cd-fill { height:100%; width:var(--pct,0%); background:var(--ds-red-300); border-radius:var(--ds-radius-pill); }
+.aed-note { margin-top:var(--ds-space-3); font-size:var(--ds-fs-xs); line-height:1.5; color:var(--ds-text-sub); text-align:left; }
+.voice-btn {
+  margin:var(--ds-space-4) auto 0;
+  min-height:var(--ds-tap-min);
+  padding:var(--ds-space-2) var(--ds-space-5);
+  border:1px solid var(--ds-hairline);
+  border-radius:var(--ds-radius-pill);
+  color:var(--ds-text);
+  font-size:var(--ds-fs-sm); font-weight:700;
+}
+.voice-redundancy { margin:var(--ds-space-3) auto 0; max-width:32em; font-size:var(--ds-fs-xs); color:var(--ds-text-muted); line-height:1.5; }
+.c-actions { display:flex; gap:var(--ds-space-3); margin-top:var(--ds-space-6); }
+.c-action {
+  flex:1; min-height:var(--ds-tap-min);
+  padding:var(--ds-space-3);
+  border:1px solid var(--ds-hairline);
+  border-radius:var(--ds-radius-md);
+  color:var(--ds-text);
+  font-size:var(--ds-fs-body); font-weight:700;
+}
+.c-action.primary { border-color:var(--ds-red-300); background:rgba(192,57,43,.22); color:var(--ds-red-300); }
+
+.finish-card .finish-check {
+  width:64px; height:64px; margin:0 auto var(--ds-space-4);
+  border-radius:50%;
+  border:2px solid var(--ds-green-500);
+  color:var(--ds-green-500);
+  display:flex; align-items:center; justify-content:center;
+  font-size:var(--ds-fs-2xl); font-weight:900;
+}
+.finish-title { font-size:var(--ds-fs-2xl); line-height:1.25; font-weight:900; color:var(--ds-text); }
+.finish-sub { margin-top:var(--ds-space-3); font-size:var(--ds-fs-body); line-height:1.55; color:var(--ds-text); }
+.handoff {
+  margin:var(--ds-space-6) auto var(--ds-space-4);
+  display:inline-flex; align-items:center; gap:var(--ds-space-2);
+  padding:var(--ds-space-2) var(--ds-space-4);
+  border:1px solid var(--ds-hairline);
+  border-radius:var(--ds-radius-pill);
+  font-size:var(--ds-fs-sm); font-weight:700; color:var(--ds-text-sub);
+}
+.handoff .h-num { font-size:var(--ds-fs-md); font-weight:900; color:var(--ds-red-300); font-variant-numeric:var(--ds-num-tabular); }
+.finish-support { font-size:var(--ds-fs-sm); line-height:1.6; color:var(--ds-text-sub); text-align:left; }
+.end-btn {
+  width:100%; min-height:var(--ds-tap-min);
+  margin-top:var(--ds-space-6);
+  border-radius:var(--ds-radius-md);
+  border:1px solid var(--ds-hairline);
+  color:var(--ds-text);
+  font-size:var(--ds-fs-md); font-weight:800;
+}
+.end-btn:disabled { color:var(--ds-text-muted); border-color:var(--ds-hairline); cursor:default; }
+.link-btn { min-height:var(--ds-tap-min); margin-top:var(--ds-space-2); padding:0 var(--ds-space-5); color:var(--ds-text-sub); font-size:var(--ds-fs-sm); }
+
+/* ---------- BottomSheet ---------- */
+.overlay {
+  position:absolute; inset:0; z-index:20;
+  display:flex; align-items:flex-end;
+  background:rgba(0,0,0,.62);
+}
+.sheet {
+  width:100%; max-height:88%;
+  display:flex; flex-direction:column;
+  background:var(--ds-bg-raised);
+  border-top:1px solid var(--ds-hairline);
+  border-radius:var(--ds-radius-xl) var(--ds-radius-xl) 0 0;
+  box-shadow:var(--ds-elev-3);
+  overflow:hidden;
+}
+.sheet-handle { width:40px; height:4px; margin:var(--ds-space-3) auto 0; border-radius:var(--ds-radius-pill); background:var(--ds-hairline); flex:0 0 auto; }
+.sheet-header {
+  flex:0 0 auto;
+  display:flex; align-items:center; justify-content:space-between; gap:var(--ds-space-3);
+  padding:var(--ds-space-4) var(--ds-space-5) var(--ds-space-3);
+}
+.sheet-title { font-size:var(--ds-fs-lg); font-weight:800; color:var(--ds-text); line-height:1.35; }
+.sheet-close {
+  flex:0 0 auto;
+  width:var(--ds-tap-min); height:var(--ds-tap-min);
+  border:1px solid var(--ds-hairline);
+  border-radius:50%;
+  color:var(--ds-text);
+  font-size:var(--ds-fs-body);
+}
+.sheet-scroll { flex:1 1 auto; overflow-y:auto; padding:0 var(--ds-space-5) var(--ds-space-4); }
+.drill-box {
+  display:flex; gap:var(--ds-space-3); align-items:flex-start;
+  padding:var(--ds-space-4);
+  border:1px solid var(--ds-warning);
+  border-radius:var(--ds-radius-md);
+  background:rgba(245,158,11,.10);
+}
+.drill-box .db-icon { font-size:var(--ds-fs-lg); color:var(--ds-warning); }
+.drill-box .db-title { display:block; font-size:var(--ds-fs-body); font-weight:800; color:var(--ds-warning); }
+.drill-box .db-desc { display:block; margin-top:var(--ds-space-1); font-size:var(--ds-fs-sm); color:var(--ds-text-sub); }
+.sheet-body-text {
+  margin-top:var(--ds-space-4);
+  padding:var(--ds-space-4);
+  border:1px solid var(--ds-hairline);
+  border-radius:var(--ds-radius-md);
+  font-size:var(--ds-fs-body);
+  line-height:1.7;
+  color:var(--ds-text);
+}
+.check-row {
+  display:flex; align-items:flex-start; gap:var(--ds-space-3);
+  min-height:var(--ds-tap-min);
+  margin-top:var(--ds-space-4);
+  cursor:pointer;
+}
+.check-row input { position:absolute; opacity:0; width:1px; height:1px; }
+.check-box {
+  flex:0 0 auto; width:24px; height:24px; margin-top:2px;
+  border:2px solid var(--ds-hairline); border-radius:var(--ds-radius-xs);
+  display:flex; align-items:center; justify-content:center;
+  color:var(--ds-gray-900); font-size:var(--ds-fs-sm); font-weight:900;
+}
+.check-row input:checked + .check-box { background:var(--ds-green-500); border-color:var(--ds-green-500); }
+.check-row input:focus-visible + .check-box { outline:2px solid var(--ds-emergency-accent); outline-offset:2px; }
+.check-label { font-size:var(--ds-fs-body); line-height:1.55; color:var(--ds-text); }
+.gate-note { margin-top:var(--ds-space-3); font-size:var(--ds-fs-xs); line-height:1.5; color:var(--ds-text-muted); }
+.sheet-footer {
+  flex:0 0 auto;
+  position:sticky; bottom:0;
+  padding:var(--ds-space-4) var(--ds-space-5) var(--ds-safe-bottom);
+  background:var(--ds-bg-raised);
+  border-top:1px solid var(--ds-hairline);
+}
+.sheet-cta {
+  width:100%; min-height:var(--ds-tap-min);
+  border-radius:var(--ds-radius-md);
+  background:var(--ds-action-bg);
+  color:var(--ds-white);
+  font-size:var(--ds-fs-md); font-weight:800;
+}
+.sheet-cta:disabled { background:rgba(255,255,255,.10); color:var(--ds-text-muted); cursor:not-allowed; }
+.sheet-secondary {
+  width:100%; min-height:var(--ds-tap-min); margin-top:var(--ds-space-2);
+  border:1px solid var(--ds-hairline); border-radius:var(--ds-radius-md);
+  color:var(--ds-text-sub); font-size:var(--ds-fs-body);
+}
+.consent-list { margin:var(--ds-space-4) 0 0; padding-left:var(--ds-space-5); color:var(--ds-text-sub); font-size:var(--ds-fs-sm); line-height:1.7; }
+
+/* ---------- Toast ---------- */
+.toast {
+  position:absolute; z-index:40;
+  left:var(--ds-gutter); right:var(--ds-gutter);
+  bottom:var(--ds-safe-bottom);
+  padding:var(--ds-space-4);
+  border:1px solid var(--ds-hairline);
+  border-radius:var(--ds-radius-md);
+  background:var(--ds-bg-raised);
+  color:var(--ds-text);
+  font-size:var(--ds-fs-sm);
+  line-height:1.5;
+  box-shadow:var(--ds-elev-3);
+}
+
+.footer-note { width:390px; max-width:100%; font-size:var(--ds-fs-xs); color:var(--ds-text-muted); line-height:1.6; text-align:center; }
+
+@media (max-width:430px) {
+  .stage { padding:0; gap:var(--ds-space-2); }
+  .demo-bar, .phone { width:100%; border-radius:0; border-left:0; border-right:0; }
+  .phone { height:calc(100vh - 178px); min-height:520px; }
+  .footer-note { padding:0 var(--ds-space-4) var(--ds-space-5); }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .ring-beat { animation:none !important; }
+  .sos-hero, .seg { transition:none !important; }
+  /* 数字递增由 JS setInterval 驱动，不随装饰动画一起关闭 */
+}
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <!-- ============ 演示控制条：仅演示，真实 App 不进 SOS 主流程 ============ -->
+  <header class="demo-bar" aria-label="演示控制条">
+    <div class="demo-head">
+      <strong data-i18n="demo.brand"></strong>
+      <span class="demo-note" data-i18n="demo.note"></span>
+    </div>
+    <div class="demo-row" role="group" aria-label="模式 / Mode">
+      <span class="demo-label" data-i18n="demo.mode"></span>
+      <button type="button" class="seg" data-mode="drill" aria-pressed="true" data-i18n="demo.drill"></button>
+      <button type="button" class="seg" data-mode="real" aria-pressed="false" data-i18n="demo.real"></button>
+    </div>
+    <div class="demo-row" role="group" aria-label="语言 / Language">
+      <span class="demo-label" data-i18n="demo.lang"></span>
+      <button type="button" class="seg" data-lang="zh-CN" aria-pressed="true" data-i18n="demo.zh"></button>
+      <button type="button" class="seg" data-lang="en-US" aria-pressed="false" data-i18n="demo.en"></button>
+    </div>
+    <div class="demo-row" role="group" aria-label="屏幕 / Screen">
+      <span class="demo-label" data-i18n="demo.screen"></span>
+      <button type="button" class="seg" data-screen-btn="A" aria-pressed="true" data-i18n="demo.screenA"></button>
+      <button type="button" class="seg" data-screen-btn="B" aria-pressed="false" data-i18n="demo.screenB"></button>
+      <button type="button" class="seg" data-screen-btn="C" aria-pressed="false" data-i18n="demo.screenC"></button>
+    </div>
+  </header>
+
+  <!-- ============ 手机画布 ============ -->
+  <main class="phone" aria-label="Rescue POC 手机画布">
+    <div class="phone-scroll" id="phoneScroll">
+      <div class="app">
+
+        <!-- ==================== 屏 A：决策 ==================== -->
+        <section class="screen" data-screen-panel="A" aria-label="屏 A 决策页">
+          <div class="status-strip is-drill" data-banner="decision">
+            <span class="strip-icon" aria-hidden="true">⚠</span>
+            <span class="strip-text" data-i18n="rescue.banner.compact"></span>
+          </div>
+          <header class="appbar">
+            <button type="button" class="icon-btn" data-i18n-aria="demo.back" aria-label="返回">‹</button>
+            <h1 data-i18n="rescue.title"></h1>
+            <a class="call-btn" href="#" data-call120 aria-label="120">
+              <span class="call-icon" aria-hidden="true">📞</span><span class="num">120</span>
+            </a>
+          </header>
+          <p class="real-call-hint" data-show-when="real" data-i18n="demo.callRealHint"></p>
+
+          <div class="badge-row">
+            <div class="mode-badge is-drill" data-mode-badge>
+              <span class="mode-glyph" data-mode-glyph aria-hidden="true">练</span>
+              <span data-mode-badge-text data-i18n="rescue.modeBadge.drill"></span>
+            </div>
+          </div>
+
+          <div class="decision-headline">
+            <p class="decision-main" data-i18n="rescue.decision.main"></p>
+            <p class="decision-sub" data-i18n="rescue.decision.sub"></p>
+          </div>
+
+          <div class="hero-wrap">
+            <button type="button" class="sos-hero" id="sosOpen">
+              <span class="sos-mark" aria-hidden="true">✚</span>
+              <span class="sos-copy">
+                <span class="sos-title" data-i18n-real="rescue.decision.start.real" data-i18n-drill="rescue.decision.start.drill"></span>
+                <span class="sos-sub" data-i18n-real="rescue.decision.startSub.real" data-i18n-drill="rescue.decision.startSub.drill"></span>
+              </span>
+              <span class="sos-arrow" aria-hidden="true">→</span>
+            </button>
+          </div>
+
+          <section class="panel">
+            <p class="panel-label" data-i18n-real="rescue.decision.autoLabel.real" data-i18n-drill="rescue.decision.autoLabel.drill"></p>
+            <div class="auto-row">
+              <div class="auto-item">
+                <div class="auto-icon" aria-hidden="true">📞</div>
+                <span data-i18n-real="rescue.auto.call120" data-i18n-drill="rescue.auto.call120Drill"></span>
+              </div>
+              <div class="auto-item">
+                <div class="auto-icon" aria-hidden="true">👥</div>
+                <span data-i18n-real="rescue.auto.volunteers" data-i18n-drill="rescue.auto.volunteersDrill"></span>
+              </div>
+              <div class="auto-item">
+                <div class="auto-icon" aria-hidden="true">⚡</div>
+                <span data-i18n-real="rescue.auto.aed" data-i18n-drill="rescue.auto.aedDrill"></span>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <p class="panel-label" data-i18n="rescue.decision.other"></p>
+            <div class="guide-grid">
+              <button type="button" class="guide-btn"><span class="g-emoji" aria-hidden="true">🫁</span><span><span class="g-name" data-i18n="rescue.guides.heimlich.title"></span><span class="g-desc" data-i18n="rescue.guides.heimlich.desc"></span></span></button>
+              <button type="button" class="guide-btn"><span class="g-emoji" aria-hidden="true">🩸</span><span><span class="g-name" data-i18n="rescue.guides.bleeding.title"></span><span class="g-desc" data-i18n="rescue.guides.bleeding.desc"></span></span></button>
+              <button type="button" class="guide-btn"><span class="g-emoji" aria-hidden="true">🦴</span><span><span class="g-name" data-i18n="rescue.guides.fracture.title"></span><span class="g-desc" data-i18n="rescue.guides.fracture.desc"></span></span></button>
+              <button type="button" class="guide-btn"><span class="g-emoji" aria-hidden="true">🚑</span><span><span class="g-name" data-i18n="rescue.guides.transport.title"></span><span class="g-desc" data-i18n="rescue.guides.transport.desc"></span></span></button>
+              <button type="button" class="guide-btn wide"><span class="g-emoji" aria-hidden="true">🧠</span><span><span class="g-name" data-i18n="rescue.guides.psychological.title"></span><span class="g-desc" data-i18n="rescue.guides.psychological.desc"></span></span></button>
+            </div>
+          </section>
+
+          <p class="legal"><span data-i18n="rescue.decision.legalSave"></span><span class="dot">·</span><span data-i18n="rescue.decision.legalLaw"></span></p>
+        </section>
+
+        <!-- ==================== 屏 B：CPR 按压（第 4 步） ==================== -->
+        <section class="screen" data-screen-panel="B" aria-label="屏 B CPR 按压步骤页" hidden>
+          <div class="status-strip is-drill" data-banner="cpr">
+            <span class="strip-icon" aria-hidden="true">⚠</span>
+            <span class="strip-text" data-i18n="rescue.banner.compact"></span>
+          </div>
+          <header class="appbar">
+            <button type="button" class="icon-btn" data-i18n-aria="demo.back" aria-label="返回" data-action="back-a">‹</button>
+            <h1 data-i18n="rescue.stepTitle.s4"></h1>
+            <button type="button" class="icon-btn small-icon" data-i18n-aria="demo.settings" aria-label="设置">⚙</button>
+          </header>
+
+          <nav class="step-progress" aria-label="CPR steps">
+            <div class="step-pill"><span class="step-num num">1</span><span class="step-label" data-step-label="0"></span></div>
+            <div class="step-pill"><span class="step-num num">2</span><span class="step-label" data-step-label="1"></span></div>
+            <div class="step-pill is-done"><span class="step-num num">3</span><span class="step-label" data-step-label="2"></span></div>
+            <div class="step-pill is-active" aria-current="step"><span class="step-num num">4</span><span class="step-label" data-step-label="3"></span></div>
+            <div class="step-pill"><span class="step-num num">5</span><span class="step-label" data-step-label="4"></span></div>
+          </nav>
+
+          <p class="bypass-chip" id="bypassChip" data-i18n="demo.gate.bypassed" hidden></p>
+
+          <article class="step-card">
+            <div class="card-head">
+              <span class="step-kicker" data-i18n="demo.stepKicker"></span>
+              <div class="mode-badge is-drill" data-mode-badge>
+                <span class="mode-glyph" data-mode-glyph aria-hidden="true">练</span>
+                <span data-mode-badge-text data-i18n="rescue.modeBadge.drill"></span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h2 class="step-title" data-i18n="rescue.stepTitle.s4"></h2>
+              <!-- P1-2：短句常驻首屏；长说明折叠 -->
+              <p class="key-short" data-i18n="rescue.cpr.keyTextShort"></p>
+              <details class="key-details">
+                <summary data-i18n="demo.stepExpand"></summary>
+                <div class="key-long" data-i18n="rescue.cpr.keyText"></div>
+              </details>
+
+              <!-- 唯一一级动态元素：节拍器；0.545s，亮度变化 ≤10% -->
+              <div class="metronome-wrap">
+                <button type="button" class="dial" id="dial" data-i18n-aria="demo.dialAria" aria-label="节拍器">
+                  <span class="ring ring-base" aria-hidden="true"></span>
+                  <span class="ring ring-beat" aria-hidden="true"></span>
+                  <span class="dial-count num" id="dialCount" aria-live="off"></span>
+                  <span class="dial-label" data-i18n="rescue.cpr.pressLabel.idle"></span>
+                </button>
+              </div>
+
+              <!-- 3 项统计降为次要 -->
+              <div class="stats" aria-label="secondary stats">
+                <div class="stat"><span class="stat-label" data-i18n="rescue.cpr.totalLabel"></span><span class="stat-value num">02:14</span></div>
+                <div class="stat"><span class="stat-label" data-i18n="rescue.cpr.roundLabel"></span><span class="stat-value num">12/30</span></div>
+                <div class="stat"><span class="stat-label" data-i18n="rescue.cpr.roundsLabel"></span><span class="stat-value num">3</span></div>
+              </div>
+              <p class="stats-hint" data-i18n="demo.statsHint"></p>
+
+              <p class="aux-title" data-i18n="demo.auxTitle"></p>
+              <div class="aux-grid">
+                <button type="button" class="aux-btn" data-consent-open>
+                  <span class="aux-icon" aria-hidden="true">🙋</span><span class="aux-copy num" data-i18n="rescue.cpr.callHelper"></span>
+                </button>
+                <button type="button" class="aux-btn is-warning" data-goto="C">
+                  <span class="aux-icon" aria-hidden="true">⚡</span><span class="aux-copy" data-i18n="rescue.cpr.aedReady"></span>
+                </button>
+                <a class="aux-btn is-danger" href="#" data-call120>
+                  <span class="aux-icon" aria-hidden="true">📞</span><span class="aux-copy num">120</span>
+                </a>
+                <button type="button" class="aux-btn is-info" data-consent-open>
+                  <span class="aux-icon" aria-hidden="true">📸</span><span class="aux-copy" data-i18n="rescue.cpr.media"></span>
+                </button>
+              </div>
+              <button type="button" class="consent-chip" id="consentChip" data-consent-open hidden>
+                <span data-i18n="demo.consent.chip"></span><span data-i18n="demo.consent.withdrawShort"></span>
+              </button>
+            </div>
+          </article>
+        </section>
+
+        <!-- ==================== 屏 C：AED + 完结 ==================== -->
+        <section class="screen" data-screen-panel="C" aria-label="屏 C AED 介入与完结页" hidden>
+          <!-- P0-1：真实态显示 aed.emergencyBanner，演练态才显示演习横幅 -->
+          <div class="status-strip is-drill" data-banner="aed">
+            <span class="strip-icon" aria-hidden="true">⚠</span>
+            <span class="strip-text" data-i18n="rescue.banner.compact"></span>
+          </div>
+          <header class="appbar">
+            <button type="button" class="icon-btn" data-i18n-aria="demo.back" aria-label="返回" data-action="back-b">‹</button>
+            <h1 data-i18n="rescue.stepTitle.aed"></h1>
+            <a class="call-btn" href="#" data-call120 aria-label="120">
+              <span class="call-icon" aria-hidden="true">📞</span><span class="num">120</span>
+            </a>
+          </header>
+          <p class="real-call-hint" data-show-when="real" data-i18n="demo.callRealHint"></p>
+
+          <div class="c-tabs" role="group" aria-label="AED / finish">
+            <button type="button" class="c-tab" data-cview="aed" aria-pressed="true" data-i18n="demo.cview.aed"></button>
+            <button type="button" class="c-tab" data-cview="finish" aria-pressed="false" data-i18n="demo.cview.finish"></button>
+          </div>
+
+          <div class="c-panel" data-c-panel="aed">
+            <article class="aed-card">
+              <div class="mode-badge is-drill" data-mode-badge>
+                <span class="mode-glyph" data-mode-glyph aria-hidden="true">练</span>
+                <span data-mode-badge-text data-i18n="rescue.modeBadge.drill"></span>
+              </div>
+              <p class="aed-kicker" data-i18n="demo.aed.phaseTag"></p>
+              <h2 class="aed-main" data-i18n="rescue.aed.quote2"></h2>
+              <p class="aed-desc" data-i18n="rescue.aed.label2"></p>
+
+              <div class="countdown">
+                <p class="cd-caption" data-i18n="demo.aed.countdown"></p>
+                <div class="cd-line">
+                  <span class="cd-num num" id="cdNum">10</span>
+                  <span class="cd-unit num" id="cdUnit" data-i18n="rescue.timer.seconds" data-n="10"></span>
+                </div>
+                <div class="cd-track" aria-hidden="true"><div class="cd-fill" id="cdFill"></div></div>
+              </div>
+
+              <button type="button" class="voice-btn" id="voiceBtn">
+                <span aria-hidden="true">🔊</span> <span data-i18n="demo.voice.play"></span>
+              </button>
+              <p class="voice-redundancy" data-i18n="demo.voice.redundancy"></p>
+              <p class="aed-note" data-i18n="demo.aed.authNote"></p>
+              <p class="aed-note" data-i18n="demo.aed.recordNote"></p>
+
+              <div class="c-actions">
+                <button type="button" class="c-action primary" id="cdStart" data-i18n="demo.aed.start"></button>
+                <button type="button" class="c-action" data-cview="finish" data-i18n="demo.aed.toFinish"></button>
+              </div>
+            </article>
+          </div>
+
+          <div class="c-panel" data-c-panel="finish" hidden>
+            <article class="finish-card">
+              <div class="mode-badge is-drill" data-mode-badge>
+                <span class="mode-glyph" data-mode-glyph aria-hidden="true">练</span>
+                <span data-mode-badge-text data-i18n="rescue.modeBadge.drill"></span>
+              </div>
+              <div class="finish-check" aria-hidden="true">✓</div>
+              <h2 class="finish-title" data-i18n="rescue.finish.title"></h2>
+              <p class="finish-sub" data-i18n="rescue.finish.sub"></p>
+              <p class="handoff"><span class="h-num">120</span><span data-i18n="demo.handoff.badge"></span></p>
+              <p class="finish-support" data-i18n="rescue.finish.support"></p>
+              <button type="button" class="end-btn" id="endGuide" data-i18n="rescue.finish.end"></button>
+              <button type="button" class="link-btn" data-action="back-a" data-i18n="demo.finishBack"></button>
+            </article>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- ============ 二次确认 BottomSheet（闸门，不可绕过） ============ -->
+    <div class="overlay" id="confirmOverlay" hidden>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sheet-header">
+          <h2 class="sheet-title" id="confirmTitle" data-i18n-real="rescue.confirm.title.real" data-i18n-drill="rescue.confirm.title.drill"></h2>
+          <button type="button" class="sheet-close" data-close="confirm" data-i18n-aria="demo.sheetClose" aria-label="关闭">✕</button>
+        </div>
+        <div class="sheet-scroll">
+          <div class="drill-box" data-show-when="drill">
+            <span class="db-icon" aria-hidden="true">⚠</span>
+            <span><span class="db-title" data-i18n="rescue.confirm.drillTitle"></span><span class="db-desc" data-i18n="rescue.confirm.drillDesc"></span></span>
+          </div>
+          <p class="sheet-body-text" data-i18n-real="rescue.confirm.body.real" data-i18n-drill="rescue.confirm.body.drill"></p>
+          <label class="check-row">
+            <input type="checkbox" id="confirmCheck">
+            <span class="check-box" aria-hidden="true">✓</span>
+            <span class="check-label"><span data-i18n-real="rescue.confirm.check.real" data-i18n-drill="rescue.confirm.check.drill"></span><span data-i18n="rescue.confirm.lawSuffix"></span></span>
+          </label>
+          <p class="gate-note" data-i18n="demo.gateNote"></p>
+        </div>
+        <div class="sheet-footer">
+          <button type="button" class="sheet-cta" id="confirmStart" disabled data-i18n-real="rescue.confirm.start.real" data-i18n-drill="rescue.confirm.start.drill"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ PIPL 分享同意 BottomSheet（可撤回、不阻断按压） ============ -->
+    <div class="overlay" id="consentOverlay" hidden>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sheet-header">
+          <h2 class="sheet-title" id="consentTitle" data-i18n="demo.consent.title"></h2>
+          <button type="button" class="sheet-close" data-close="consent" data-i18n-aria="demo.sheetClose" aria-label="关闭">✕</button>
+        </div>
+        <div class="sheet-scroll">
+          <p class="sheet-body-text" data-i18n="demo.consent.body"></p>
+          <ul class="consent-list">
+            <li data-i18n="demo.consent.item1"></li>
+            <li data-i18n="demo.consent.item2"></li>
+            <li data-i18n="demo.consent.item3"></li>
+          </ul>
+        </div>
+        <div class="sheet-footer">
+          <button type="button" class="sheet-cta" id="consentAgree" data-i18n="demo.consent.agree"></button>
+          <button type="button" class="sheet-secondary" id="consentSkip" data-i18n="demo.consent.skip"></button>
+          <button type="button" class="sheet-secondary" id="consentWithdraw" disabled data-i18n="demo.consent.withdraw"></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  </main>
+
+  <p class="footer-note" data-i18n="demo.footer"></p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =======================================================================
+     POC 内 data-i18n 字典：复用现有 key 的 value；新增 key 仅为演示标注。
+     真实仓库文件（src/locales/zh-CN.ts / en-US.ts）未被修改。
+     ======================================================================= */
+  var I18N = {
+    'zh-CN': {
+      'rescue.title': '紧急救护',
+      'rescue.banner.compact': '演习 · 不会拨打 120',
+      'rescue.decision.tag.real': 'EMERGENCY · 黄金 4 分钟',
+      'rescue.decision.main': '患者倒地无反应？',
+      'rescue.decision.sub': '深呼吸 · 您不会孤军奋战',
+      'rescue.decision.start.real': '立即启动 CPR',
+      'rescue.decision.start.drill': '开始 CPR 演习',
+      'rescue.decision.startSub.real': '全自动呼叫 120 + 调度 AED 小队',
+      'rescue.decision.startSub.drill': '熟悉全流程 · 模拟调度 AED 小队',
+      'rescue.decision.autoLabel.real': '点击后 5 秒内系统自动：',
+      'rescue.decision.autoLabel.drill': '演习模式 · 系统将模拟以下操作：',
+      'rescue.auto.call120': '呼叫 120',
+      'rescue.auto.call120Drill': '模拟呼叫 120',
+      'rescue.auto.volunteers': '召志愿者',
+      'rescue.auto.volunteersDrill': '模拟召志愿者',
+      'rescue.auto.aed': '派 AED',
+      'rescue.auto.aedDrill': '模拟派 AED',
+      'rescue.decision.other': '其他紧急情况',
+      'rescue.guides.heimlich.title': '异物窒息', 'rescue.guides.heimlich.desc': '海姆立克法',
+      'rescue.guides.bleeding.title': '大出血', 'rescue.guides.bleeding.desc': '压迫止血包扎',
+      'rescue.guides.fracture.title': '骨折外伤', 'rescue.guides.fracture.desc': '原位固定防二次损伤',
+      'rescue.guides.transport.title': '伤员搬运', 'rescue.guides.transport.desc': '脊柱损伤搬运技巧',
+      'rescue.guides.psychological.title': '紧急心理干预', 'rescue.guides.psychological.desc': '安抚情绪转移注意力',
+      'rescue.decision.legalSave': '🛡 善意救助免责', 'rescue.decision.legalLaw': '《民法典》184 条',
+      'rescue.steps.labels': ['呼救', '判断', '呼吸', '按压', '人工呼吸'],
+      'rescue.stepTitle.s4': '第 4 步 · 胸外按压',
+      'rescue.stepTitle.aed': 'AED 介入',
+      'rescue.cpr.pressNumIdle': '准备',
+      'rescue.cpr.pressLabel.idle': '点圆圈可重置',
+      'rescue.cpr.keyNum': '按压要点',
+      'rescue.cpr.keyText': '双掌交叠 · 胸骨中下段 · 下压 5-6cm',
+      'rescue.cpr.totalLabel': '总坚持', 'rescue.cpr.roundLabel': '本组', 'rescue.cpr.roundsLabel': '完成组数',
+      'rescue.cpr.callHelper': '叫人协助', 'rescue.cpr.aedReady': 'AED 连好了',
+      'rescue.cpr.media': '拍照/录像 · 发送现场情况给 120',
+      'rescue.aed.label2': '电击完成 · 立即恢复按压',
+      'rescue.aed.quote2': '立即按压！',
+      'rescue.confirm.title.real': '⚠️ 责任与义务确认',
+      'rescue.confirm.title.drill': '⚠️ 演习模式 · 免责确认',
+      'rescue.confirm.drillTitle': '本次为演习，不会真实拨打 120',
+      'rescue.confirm.drillDesc': '请放心按照语音指引完成全流程练习',
+      'rescue.confirm.body.real': '您即将启动真实紧急救援流程。系统将自动呼叫 120、通知附近志愿者，并记录本次触发的时间与账号用于反滥用（不记录精确位置）。',
+      'rescue.confirm.body.drill': '您即将进入 CPR 心肺复苏流程演习。系统将模拟呼叫 120、通知附近志愿者等操作，帮助您熟悉真实急救场景下的每一步。',
+      'rescue.confirm.check.real': '我已阅读并理解《善意救助免责声明》',
+      'rescue.confirm.check.drill': '我已理解这是演习模式，不会真实拨打 120',
+      'rescue.confirm.lawSuffix': '（《民法典》第 184 条）',
+      'rescue.confirm.start.real': '确认启动 CPR',
+      'rescue.confirm.start.drill': '开始 CPR 演习',
+      'rescue.toast.drillCall': '演习模式 · 不会真实呼叫 120',
+      'rescue.toast.calling': '正在呼叫 120...',
+
+      /* === 新增 Phase 2 定稿 key（需在 zh-CN.ts / en-US.ts 同步添加） === */
+      'rescue.modeBadge.real': '真实急救',
+      'rescue.modeBadge.drill': '演习演练',
+      'rescue.timer.seconds': '{n} 秒',
+      'rescue.cpr.keyTextShort': '胸骨中下段 · 下压 5-6cm',
+      'rescue.finish.title': '120 急救员已接手',
+      'rescue.finish.sub': '继续按压，直到急救员接过双手',
+      'rescue.finish.end': '结束本次指引',
+      'rescue.finish.support': '你的协助已记录 · 善意救助受《民法典》184 条保护',
+      'aed.emergencyBanner': '真实急救 · 取用 AED 后尽快返回按压',
+
+      /* === 仅 POC 演示标注用（不进入仓库 i18n） === */
+      'demo.brand': 'RESCUE POC · 演示控制条',
+      'demo.note': '仅演示：真实 App 不在急救中切语言；语言入口不得进 SOS 主流程。',
+      'demo.mode': '模式', 'demo.lang': '语言', 'demo.screen': '屏幕',
+      'demo.drill': '演练', 'demo.real': '真实', 'demo.zh': '中文', 'demo.en': 'English',
+      'demo.screenA': 'A 决策', 'demo.screenB': 'B 按压', 'demo.screenC': 'C AED/完结',
+      'demo.back': '返回', 'demo.settings': '设置', 'demo.sheetClose': '关闭',
+      'demo.callRealHint': '演示链接 tel:120 · 真实 App 使用 makePhoneCall("120")（中国 120，非 911）',
+      'demo.stepKicker': 'CPR · STEP 04',
+      'demo.stepExpand': '展开完整动作要点',
+      'demo.dialAria': '节拍器：点击圆环重置计数',
+      'demo.gate.bypassed': '演示跳屏 · 真实流程不可绕过二次确认闸门',
+      'demo.statsHint': '次要信息 · 不抢占视线',
+      'demo.auxTitle': '辅助操作（热区 ≥ 44px）',
+      'demo.aed.phaseTag': 'AED 阶段 · 电击完成后',
+      'demo.aed.countdown': '返回按压倒计时',
+      'demo.aed.start': '开始倒计时',
+      'demo.aed.toFinish': '进入完结 / 善后',
+      'demo.aed.done': '倒计时结束 · 立即恢复按压',
+      'demo.aed.authNote': 'AED 取用：请先确认授权；界面不显示开锁状态。',
+      'demo.aed.recordNote': '先取用后留痕，不阻断按压。',
+      'demo.voice.play': '播放语音冗余',
+      'demo.voice.playing': '正在播报当前主指令（语音冗余）',
+      'demo.voice.unsupported': '当前环境不支持语音合成，文字冗余已显示',
+      'demo.voice.redundancy': '同一指令以文字 + 语音冗余呈现；语音需用户点击触发，不自动播放。',
+      'demo.cview.aed': 'AED 介入', 'demo.cview.finish': '完结 / 善后',
+      'demo.handoff.badge': '已接手 · 持续按压至交握',
+      'demo.finishBack': '返回决策页',
+      'demo.finish.ended': '本次指引已结束',
+      'demo.finish.endedToast': '已显式结束本次指引',
+      'demo.consent.title': '分享前确认（PIPL）',
+      'demo.consent.body': '仅在点击后分享姓名/位置给 120 或协助者；可随时撤回，不影响按压指引。',
+      'demo.consent.item1': '姓名', 'demo.consent.item2': '大致位置', 'demo.consent.item3': '用途：呼叫 / 协作',
+      'demo.consent.agree': '同意并继续', 'demo.consent.skip': '不分享，继续按压', 'demo.consent.withdraw': '撤回同意',
+      'demo.consent.withdrawShort': ' · 撤回', 'demo.consent.chip': '已同意分享姓名/位置',
+      'demo.consent.granted': '已记录同意，可随时撤回',
+      'demo.consent.skipped': '未分享任何个人信息，继续按压',
+      'demo.consent.withdrawn': '同意已撤回，未继续分享',
+      'demo.gateNote': '二次确认闸门：未勾选不得进入 CPR；演示控制条跳屏仅用于审阅，不代表可绕过。',
+      'demo.footer': '独立 POC · 不修改生产代码 / i18n · 无外部请求 · 任务/接单类操作在真实 App 仅显式点击触发。'
+    },
+    'en-US': {
+      'rescue.title': 'Emergency Rescue',
+      'rescue.banner.compact': 'Drill · 120 will not be called',
+      'rescue.decision.tag.real': 'EMERGENCY · The golden 4 minutes',
+      'rescue.decision.main': 'Someone has collapsed and is unresponsive?',
+      'rescue.decision.sub': 'Breathe. You are not alone in this.',
+      'rescue.decision.start.real': 'Start CPR Now',
+      'rescue.decision.start.drill': 'Start CPR drill',
+      'rescue.decision.startSub.real': 'Auto-calls 120 + dispatches the AED team',
+      'rescue.decision.startSub.drill': 'Full walkthrough · Simulated AED team dispatch',
+      'rescue.decision.autoLabel.real': 'Within 5 seconds of tapping, the system will:',
+      'rescue.decision.autoLabel.drill': 'Drill mode · The system will simulate:',
+      'rescue.auto.call120': 'Call 120',
+      'rescue.auto.call120Drill': 'Simulate calling 120',
+      'rescue.auto.volunteers': 'Call volunteers',
+      'rescue.auto.volunteersDrill': 'Simulate calling volunteers',
+      'rescue.auto.aed': 'Dispatch AED',
+      'rescue.auto.aedDrill': 'Simulate AED dispatch',
+      'rescue.decision.other': 'Other emergencies',
+      'rescue.guides.heimlich.title': 'Choking', 'rescue.guides.heimlich.desc': 'Heimlich maneuver',
+      'rescue.guides.bleeding.title': 'Severe bleeding', 'rescue.guides.bleeding.desc': 'Apply pressure and dress the wound',
+      'rescue.guides.fracture.title': 'Fracture / trauma', 'rescue.guides.fracture.desc': 'Immobilize in place to avoid further injury',
+      'rescue.guides.transport.title': 'Moving a casualty', 'rescue.guides.transport.desc': 'Spinal-injury handling technique',
+      'rescue.guides.psychological.title': 'Emergency psychological care', 'rescue.guides.psychological.desc': 'Calm them and redirect their attention',
+      'rescue.decision.legalSave': '🛡 Good Samaritan protection', 'rescue.decision.legalLaw': 'Civil Code, Art. 184',
+      'rescue.steps.labels': ['Call', 'Check', 'Breathe', 'Compress', 'Ventilate'],
+      'rescue.stepTitle.s4': 'Step 4 · Chest compressions',
+      'rescue.stepTitle.aed': 'AED engaged',
+      'rescue.cpr.pressNumIdle': 'Ready',
+      'rescue.cpr.pressLabel.idle': 'Tap the circle to reset',
+      'rescue.cpr.keyNum': 'Compression tips',
+      'rescue.cpr.keyText': 'Stack your palms · lower half of the sternum · press 5–6cm',
+      'rescue.cpr.totalLabel': 'Elapsed', 'rescue.cpr.roundLabel': 'This set', 'rescue.cpr.roundsLabel': 'Sets done',
+      'rescue.cpr.callHelper': 'Get help', 'rescue.cpr.aedReady': 'AED connected',
+      'rescue.cpr.media': 'Photo/video · send the scene to 120',
+      'rescue.aed.label2': 'Shock delivered · Resume compressions now',
+      'rescue.aed.quote2': 'Start compressions now!',
+      'rescue.confirm.title.real': '⚠️ Liability & consent',
+      'rescue.confirm.title.drill': '⚠️ Drill mode · Disclaimer',
+      'rescue.confirm.drillTitle': 'This is a drill — 120 will not actually be called',
+      'rescue.confirm.drillDesc': 'Relax and follow the voice prompts to practice the full flow',
+      'rescue.confirm.body.real': 'You are about to start a real emergency rescue. The system will automatically call 120, notify nearby volunteers, and record the time and account of this trigger for anti-abuse purposes (your exact location is not recorded).',
+      'rescue.confirm.body.drill': 'You are about to enter a CPR practice drill. The system will simulate calling 120 and notifying nearby volunteers to help you learn every step of a real emergency.',
+      'rescue.confirm.check.real': 'I have read and understood the Good Samaritan Disclaimer',
+      'rescue.confirm.check.drill': 'I understand this is a drill and 120 will not actually be called',
+      'rescue.confirm.lawSuffix': ' (Civil Code, Article 184)',
+      'rescue.confirm.start.real': 'Confirm & start CPR',
+      'rescue.confirm.start.drill': 'Start CPR drill',
+      'rescue.toast.drillCall': 'Drill mode · 120 will not actually be called',
+      'rescue.toast.calling': 'Calling 120...',
+
+      'rescue.modeBadge.real': 'LIVE EMERGENCY',
+      'rescue.modeBadge.drill': 'DRILL',
+      'rescue.timer.seconds': '{n}s',
+      'rescue.cpr.keyTextShort': 'Lower sternum · press 5–6cm',
+      'rescue.finish.title': '120 paramedics have taken over',
+      'rescue.finish.sub': 'Keep compressing until they take over',
+      'rescue.finish.end': 'End guidance',
+      'rescue.finish.support': 'Your help is recorded · protected under Civil Code, Art. 184',
+      'aed.emergencyBanner': 'LIVE emergency · Return to compressions after retrieving the AED',
+
+      'demo.brand': 'RESCUE POC · DEMO CONTROLS',
+      'demo.note': 'Demo only: the real app never switches language during rescue; language control must stay out of the SOS flow.',
+      'demo.mode': 'Mode', 'demo.lang': 'Lang', 'demo.screen': 'Screen',
+      'demo.drill': 'Drill', 'demo.real': 'Live', 'demo.zh': '中文', 'demo.en': 'English',
+      'demo.screenA': 'A Decision', 'demo.screenB': 'B Compress', 'demo.screenC': 'C AED/Finish',
+      'demo.back': 'Back', 'demo.settings': 'Settings', 'demo.sheetClose': 'Close',
+      'demo.callRealHint': 'Demo link tel:120 · real app uses makePhoneCall("120") (China 120, not 911)',
+      'demo.stepKicker': 'CPR · STEP 04',
+      'demo.stepExpand': 'Show full technique',
+      'demo.dialAria': 'Metronome: tap the dial to reset the count',
+      'demo.gate.bypassed': 'Demo jump only · the real flow cannot bypass the second-confirmation gate',
+      'demo.statsHint': 'Secondary info · out of the visual spotlight',
+      'demo.auxTitle': 'Auxiliary actions (tap target ≥ 44px)',
+      'demo.aed.phaseTag': 'AED phase · after shock delivered',
+      'demo.aed.countdown': 'Countdown to resume compressions',
+      'demo.aed.start': 'Start countdown',
+      'demo.aed.toFinish': 'Go to finish / aftercare',
+      'demo.aed.done': 'Countdown finished · resume compressions now',
+      'demo.aed.authNote': 'AED retrieval: confirm authorization first; no unlock status is shown.',
+      'demo.aed.recordNote': 'Retrieve first, record later — never blocks compressions.',
+      'demo.voice.play': 'Play voice redundancy',
+      'demo.voice.playing': 'Speaking the current main command (voice redundancy)',
+      'demo.voice.unsupported': 'Speech synthesis unavailable here; text redundancy is shown',
+      'demo.voice.redundancy': 'The same command is shown as text and spoken; voice is user-triggered, never autoplayed.',
+      'demo.cview.aed': 'AED engaged', 'demo.cview.finish': 'Finish / aftercare',
+      'demo.handoff.badge': 'Handed over · keep compressing until handover',
+      'demo.finishBack': 'Back to decision',
+      'demo.finish.ended': 'Guidance ended',
+      'demo.finish.endedToast': 'Guidance explicitly ended',
+      'demo.consent.title': 'Confirm before sharing (PIPL)',
+      'demo.consent.body': 'Name and location are shared with 120 or helpers only after you tap. You can withdraw at any time; compression guidance is never blocked.',
+      'demo.consent.item1': 'Name', 'demo.consent.item2': 'Approximate location', 'demo.consent.item3': 'Purpose: call / coordination',
+      'demo.consent.agree': 'Agree & continue', 'demo.consent.skip': 'Do not share, keep compressing', 'demo.consent.withdraw': 'Withdraw consent',
+      'demo.consent.withdrawShort': ' · withdraw', 'demo.consent.chip': 'Consent given for name/location',
+      'demo.consent.granted': 'Consent recorded — withdraw any time',
+      'demo.consent.skipped': 'No personal information shared, keep compressing',
+      'demo.consent.withdrawn': 'Consent withdrawn, sharing stopped',
+      'demo.gateNote': 'Second-confirmation gate: CPR cannot start until checked. Demo screen jumps are for review only and do not represent a bypass.',
+      'demo.footer': 'Standalone POC · no production code / i18n changes · no external requests · task/accept actions are explicit-only in the real app.'
+    }
+  };
+
+  var state = {
+    mode: 'drill',           /* 安全默认 */
+    lang: 'zh-CN',           /* 安全默认 */
+    screen: 'A',             /* 安全默认 */
+    cview: 'aed',
+    gatePassed: false,
+    confirmed: false,
+    consent: false,
+    press: 0,
+    pressTimer: null,
+    cd: 10,
+    cdTimer: null,
+    ended: false,
+    toastTimer: null
+  };
+
+  var $ = function (s, root) { return (root || document).querySelector(s); };
+  var $$ = function (s, root) { return Array.prototype.slice.call((root || document).querySelectorAll(s)); };
+
+  function t(key, vars) {
+    var table = I18N[state.lang] || I18N['zh-CN'];
+    var val = table[key];
+    if (val === undefined) val = (I18N['zh-CN'][key] !== undefined ? I18N['zh-CN'][key] : key);
+    if (Array.isArray(val)) return val;
+    var out = String(val);
+    if (vars) {
+      Object.keys(vars).forEach(function (k) {
+        out = out.split('{' + k + '}').join(String(vars[k]));
+      });
+    }
+    return out;
+  }
+
+  function toast(msg) {
+    var el = $('#toast');
+    el.textContent = msg;
+    el.hidden = false;
+    if (state.toastTimer) clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(function () { el.hidden = true; }, 2800);
+  }
+
+  function renderText() {
+    $$('[data-i18n]').forEach(function (el) {
+      var key = el.getAttribute('data-i18n');
+      if (!key || key === 'rescue.steps.labels') return;
+      var vars = el.getAttribute('data-n') ? { n: el.getAttribute('data-n') } : null;
+      el.textContent = t(key, vars);
+    });
+    $$('[data-i18n-aria]').forEach(function (el) {
+      el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
+    });
+    $$('[data-step-label]').forEach(function (el) {
+      var labels = t('rescue.steps.labels');
+      el.textContent = labels[Number(el.getAttribute('data-step-label'))] || '';
+    });
+  }
+
+  function renderMode() {
+    var isReal = state.mode === 'real';
+
+    $$('[data-mode-badge]').forEach(function (badge) {
+      badge.classList.toggle('is-real', isReal);
+      badge.classList.toggle('is-drill', !isReal);
+      var glyph = $('[data-mode-glyph]', badge);
+      if (glyph) glyph.textContent = isReal ? '!' : (state.lang === 'zh-CN' ? '练' : 'D');
+      var label = $('[data-mode-badge-text]', badge);
+      if (label) label.setAttribute('data-i18n', isReal ? 'rescue.modeBadge.real' : 'rescue.modeBadge.drill');
+    });
+
+    $$('[data-banner]').forEach(function (banner) {
+      var aed = banner.getAttribute('data-banner') === 'aed';
+      var realKey = aed ? 'aed.emergencyBanner' : 'rescue.decision.tag.real';
+      banner.setAttribute('data-i18n', isReal ? realKey : 'rescue.banner.compact');
+      banner.classList.toggle('is-real', isReal);
+      banner.classList.toggle('is-drill', !isReal);
+      var icon = $('.strip-icon', banner);
+      if (icon) icon.textContent = isReal ? '✚' : '⚠';
+    });
+
+    $$('[data-i18n-real]').forEach(function (el) {
+      el.setAttribute('data-i18n', isReal ? el.getAttribute('data-i18n-real') : el.getAttribute('data-i18n-drill'));
+    });
+    $$('[data-show-when]').forEach(function (el) {
+      el.hidden = el.getAttribute('data-show-when') !== state.mode;
+    });
+
+    $$('[data-call120]').forEach(function (a) {
+      if (isReal) {
+        a.setAttribute('href', 'tel:120');
+        a.setAttribute('aria-disabled', 'false');
+        a.classList.add('is-real');
+      } else {
+        a.setAttribute('href', '#');
+        a.setAttribute('aria-disabled', 'false');
+        a.classList.remove('is-real');
+      }
+    });
+
+    $$('[data-mode]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', String(btn.getAttribute('data-mode') === state.mode));
+    });
+    $$('[data-lang]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', String(btn.getAttribute('data-lang') === state.lang));
+    });
+  }
+
+  function renderScreen() {
+    $$('[data-screen-panel]').forEach(function (panel) {
+      panel.hidden = panel.getAttribute('data-screen-panel') !== state.screen;
+    });
+    $$('[data-screen-btn]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', String(btn.getAttribute('data-screen-btn') === state.screen));
+    });
+    $$('[data-c-panel]').forEach(function (panel) {
+      panel.hidden = panel.getAttribute('data-c-panel') !== state.cview;
+    });
+    $$('[data-cview]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', String(btn.getAttribute('data-cview') === state.cview));
+    });
+    $('#bypassChip').hidden = state.gatePassed || state.screen !== 'B';
+    if (state.screen === 'B') startPress(); else stopPress();
+    if (state.screen === 'C' && state.cview === 'aed') { /* countdown stays idle until explicitly started */ }
+    else stopCountdown();
+  }
+
+  function updateDial() {
+    $('#dialCount').textContent = state.press === 0 ? t('rescue.cpr.pressNumIdle') : String(state.press);
+    $('#dial').classList.toggle('is-running', state.screen === 'B');
+  }
+
+  function startPress() {
+    stopPress();
+    state.press = 0;
+    updateDial();
+    state.pressTimer = setInterval(function () {
+      state.press = state.press >= 30 ? 1 : state.press + 1;
+      updateDial();
+    }, 545);
+  }
+  function stopPress() {
+    if (state.pressTimer) { clearInterval(state.pressTimer); state.pressTimer = null; }
+    $('#dial').classList.remove('is-running');
+  }
+
+  function updateCountdown() {
+    var n = state.cd;
+    $('#cdNum').textContent = String(n);
+    $('#cdUnit').setAttribute('data-n', String(n));
+    $('#cdUnit').textContent = t('rescue.timer.seconds', { n: n });
+    $('#cdFill').style.setProperty('--pct', ((10 - n) * 10) + '%');
+  }
+  function startCountdown() {
+    stopCountdown();
+    state.cd = 10;
+    updateCountdown();
+    state.cdTimer = setInterval(function () {
+      state.cd -= 1;
+      updateCountdown();
+      if (state.cd <= 0) { stopCountdown(); toast(t('demo.aed.done')); }
+    }, 1000);
+  }
+  function stopCountdown() {
+    if (state.cdTimer) { clearInterval(state.cdTimer); state.cdTimer = null; }
+  }
+
+  function renderDynamic() {
+    var start = $('#confirmStart');
+    start.textContent = t(state.mode === 'real' ? 'rescue.confirm.start.real' : 'rescue.confirm.start.drill');
+    start.disabled = !state.confirmed;
+
+    var end = $('#endGuide');
+    end.textContent = state.ended ? t('demo.finish.ended') : t('rescue.finish.end');
+    end.disabled = state.ended;
+
+    $('#consentWithdraw').disabled = !state.consent;
+    $('#consentChip').hidden = !state.consent || state.screen !== 'B';
+    $('#cdStart').textContent = t('demo.aed.start');
+    updateDial();
+    updateCountdown();
+  }
+
+  function render() {
+    renderMode();
+    renderText();
+    renderScreen();
+    renderDynamic();
+  }
+
+  function setScreen(s, viaDemo) {
+    state.screen = s;
+    if (viaDemo && (s === 'B' || s === 'C')) state.gatePassed = false;
+    closeSheets();
+    render();
+    $('#phoneScroll').scrollTop = 0;
+  }
+
+  function openSheet(which) {
+    closeSheets();
+    var overlay = which === 'confirm' ? $('#confirmOverlay') : $('#consentOverlay');
+    overlay.hidden = false;
+    var first = $('button, input', overlay);
+    if (first) first.focus();
+  }
+  function closeSheets() {
+    $('#confirmOverlay').hidden = true;
+    $('#consentOverlay').hidden = true;
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  $$('[data-mode]').forEach(function (btn) {
+    btn.addEventListener('click', function () { state.mode = btn.getAttribute('data-mode'); render(); });
+  });
+  $$('[data-lang]').forEach(function (btn) {
+    btn.addEventListener('click', function () { state.lang = btn.getAttribute('data-lang'); document.documentElement.lang = state.lang; render(); });
+  });
+  $$('[data-screen-btn]').forEach(function (btn) {
+    btn.addEventListener('click', function () { setScreen(btn.getAttribute('data-screen-btn'), true); });
+  });
+  $$('[data-goto]').forEach(function (btn) {
+    btn.addEventListener('click', function () { setScreen(btn.getAttribute('data-goto'), false); });
+  });
+  $$('[data-action="back-a"]').forEach(function (btn) {
+    btn.addEventListener('click', function () { setScreen('A', false); });
+  });
+  $$('[data-action="back-b"]').forEach(function (btn) {
+    btn.addEventListener('click', function () { setScreen('B', false); });
+  });
+  $$('[data-cview]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.cview = btn.getAttribute('data-cview');
+      render();
+      $('#phoneScroll').scrollTop = 0;
+    });
+  });
+
+  $('#sosOpen').addEventListener('click', function () {
+    state.confirmed = false;
+    $('#confirmCheck').checked = false;
+    openSheet('confirm');
+  });
+  $('#confirmCheck').addEventListener('change', function () {
+    state.confirmed = $('#confirmCheck').checked;
+    renderDynamic();
+  });
+  $('#confirmStart').addEventListener('click', function () {
+    if (!state.confirmed) return;              /* 闸门：不可绕过 */
+    state.gatePassed = true;
+    closeSheets();
+    setScreen('B', false);
+  });
+  $$('[data-close]').forEach(function (btn) {
+    btn.addEventListener('click', closeSheets);
+  });
+
+  document.addEventListener('click', function (e) {
+    var call = e.target.closest ? e.target.closest('[data-call120]') : null;
+    if (!call) return;
+    if (state.mode === 'drill') {
+      e.preventDefault();
+      toast(t('rescue.toast.drillCall'));       /* 演习绝不拨号 */
+    } else {
+      /* 真实态：tel: 链接由 href 承担，仅显式点击触发；不自动调用任何接口 */
+      toast(t('rescue.toast.calling'));
+    }
+  });
+
+  $$('[data-consent-open]').forEach(function (btn) {
+    btn.addEventListener('click', function (e) { e.preventDefault(); openSheet('consent'); });
+  });
+  $('#consentAgree').addEventListener('click', function () {
+    state.consent = true; closeSheets(); renderDynamic(); toast(t('demo.consent.granted'));
+  });
+  $('#consentSkip').addEventListener('click', function () {
+    closeSheets(); toast(t('demo.consent.skipped'));
+  });
+  $('#consentWithdraw').addEventListener('click', function () {
+    if (!state.consent) return;
+    state.consent = false; closeSheets(); renderDynamic(); toast(t('demo.consent.withdrawn'));
+  });
+
+  $('#dial').addEventListener('click', function () { if (state.screen === 'B') startPress(); });
+  $('#cdStart').addEventListener('click', startCountdown);
+  $('#voiceBtn').addEventListener('click', function () {
+    var text = t('rescue.aed.quote2').replace(/^"|"$/g, '');
+    if (!('speechSynthesis' in window)) { toast(t('demo.voice.unsupported')); return; }
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = state.lang === 'zh-CN' ? 'zh-CN' : 'en-US';
+      u.rate = 1;
+      window.speechSynthesis.speak(u);
+      toast(t('demo.voice.playing'));
+    } catch (err) { toast(t('demo.voice.unsupported')); }
+  });
+  $('#endGuide').addEventListener('click', function () {
+    state.ended = true; renderDynamic(); toast(t('demo.finish.endedToast'));
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeSheets();
+  });
+
+  render();
+}());
+</script>
+</body>
+</html>

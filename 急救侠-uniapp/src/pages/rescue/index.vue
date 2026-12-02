@@ -89,6 +89,10 @@
 
       <!-- 步骤1 -->
       <view v-if="cprStep === 1" class="cpr-step-card">
+        <view class="mode-badge" :class="isDrill ? 'mode-badge--drill' : 'mode-badge--real'">
+          <text class="mode-badge-icon">{{ isDrill ? '○' : '⚠' }}</text>
+          <text>{{ isDrill ? $t('rescue.modeBadge.drill') : $t('rescue.modeBadge.real') }}</text>
+        </view>
         <view class="step-icon-wrap" style="background:linear-gradient(135deg,#F59E0B,#D97706);"><text class="step-icon-emoji">📣</text></view>
         <text class="step-action-label">{{ isDrill ? $t('rescue.step1.action.drill') : $t('rescue.step1.action.real') }}</text>
         <text class="step-quote">{{ $t('rescue.step1.quote') }}</text>
@@ -124,6 +128,10 @@
 
       <!-- 步骤2/3/4/5/循环/AED 保持不变（无演习相关文字） -->
       <view v-if="cprStep === 2" class="cpr-step-card">
+        <view class="mode-badge" :class="isDrill ? 'mode-badge--drill' : 'mode-badge--real'">
+          <text class="mode-badge-icon">{{ isDrill ? '○' : '⚠' }}</text>
+          <text>{{ isDrill ? $t('rescue.modeBadge.drill') : $t('rescue.modeBadge.real') }}</text>
+        </view>
         <view class="step-icon-wrap" style="background:linear-gradient(135deg,#FF6B5B,#C0392B);"><text class="step-icon-emoji">👋</text></view>
         <text class="step-action-label">{{ $t('rescue.step2.action') }}</text>
         <text class="step-quote">{{ $t('rescue.step2.quote') }}</text>
@@ -133,6 +141,10 @@
       </view>
 
       <view v-if="cprStep === 3" class="cpr-step-card">
+        <view class="mode-badge" :class="isDrill ? 'mode-badge--drill' : 'mode-badge--real'">
+          <text class="mode-badge-icon">{{ isDrill ? '○' : '⚠' }}</text>
+          <text>{{ isDrill ? $t('rescue.modeBadge.drill') : $t('rescue.modeBadge.real') }}</text>
+        </view>
         <view class="step-icon-wrap" style="background:linear-gradient(135deg,#4A90E2,#2563EB);"><text class="step-icon-emoji">🫁</text></view>
         <text class="step-action-label">{{ $t('rescue.step3.action') }}</text>
         <text class="step-quote">{{ breathCounter }}</text>
@@ -142,6 +154,10 @@
       </view>
 
       <view v-if="cprStep === 4" class="cpr-step-card">
+        <view class="mode-badge" :class="isDrill ? 'mode-badge--drill' : 'mode-badge--real'">
+          <text class="mode-badge-icon">{{ isDrill ? '○' : '⚠' }}</text>
+          <text>{{ isDrill ? $t('rescue.modeBadge.drill') : $t('rescue.modeBadge.real') }}</text>
+        </view>
         <view class="cpr-bar">
           <view class="cpr-bar-item"><text class="cpr-bar-label">{{ $t('rescue.cpr.totalLabel') }}</text><text class="cpr-bar-value">{{ elapsed }}</text></view>
           <view class="cpr-bar-item"><text class="cpr-bar-label">{{ $t('rescue.cpr.roundLabel') }}</text><text class="cpr-bar-value">{{ pressCount }}/30</text></view>
@@ -150,8 +166,14 @@
         <Metronome :display="pressNumDisplay" :label="pressLabel" @reset="resetCount" />
         <view class="cpr-instruction">
           <text class="cpr-instruction-num">{{ $t('rescue.cpr.keyNum') }}</text>
-          <text class="cpr-instruction-text">{{ $t('rescue.cpr.keyText') }}</text>
-          <text class="cpr-instruction-detail" v-html="$t('rescue.cpr.keyDetail')" />
+          <text class="cpr-instruction-text">{{ $t('rescue.cpr.keyTextShort') }}</text>
+          <view class="cpr-instruction-toggle" @click="showCprDetail = !showCprDetail">
+            <text class="cpr-instruction-toggle-icon">{{ showCprDetail ? '−' : '+' }}</text>
+          </view>
+          <view v-if="showCprDetail" class="cpr-instruction-more">
+            <text class="cpr-instruction-keytext">{{ $t('rescue.cpr.keyText') }}</text>
+            <text class="cpr-instruction-detail" v-html="$t('rescue.cpr.keyDetail')" />
+          </view>
         </view>
         <view class="cpr-actions">
           <view class="cpr-action" @click="goHelper"><text class="cpr-action-icon">+</text><text>{{ $t('rescue.cpr.callHelper') }}</text></view>
@@ -165,6 +187,10 @@
       </view>
 
       <view v-if="cprStep === 'aed'" class="cpr-step-card">
+        <view class="mode-badge" :class="isDrill ? 'mode-badge--drill' : 'mode-badge--real'">
+          <text class="mode-badge-icon">{{ isDrill ? '○' : '⚠' }}</text>
+          <text>{{ isDrill ? $t('rescue.modeBadge.drill') : $t('rescue.modeBadge.real') }}</text>
+        </view>
         <view class="step-icon-wrap" style="background:linear-gradient(135deg,#F59E0B,#D97706);"><text class="step-icon-emoji">⚡</text></view>
         <text class="step-action-label">{{ aedPhaseLabel }}</text>
         <text class="step-quote">{{ aedPhaseQuote }}</text>
@@ -174,6 +200,10 @@
       </view>
 
       <view v-if="cprStep === 5" class="cpr-step-card">
+        <view class="mode-badge" :class="isDrill ? 'mode-badge--drill' : 'mode-badge--real'">
+          <text class="mode-badge-icon">{{ isDrill ? '○' : '⚠' }}</text>
+          <text>{{ isDrill ? $t('rescue.modeBadge.drill') : $t('rescue.modeBadge.real') }}</text>
+        </view>
         <view class="step-icon-wrap" style="background:linear-gradient(135deg,#10B981,#059669);"><text class="step-icon-emoji">💨</text></view>
         <text class="step-action-label">{{ $t('rescue.vent.actionLabel', { round: ventRound }) }}</text>
         <text class="step-quote">{{ ventRound === 1 ? $t('rescue.vent.round1') : $t('rescue.vent.round2') }}</text>
@@ -187,6 +217,10 @@
       </view>
 
       <view v-if="cprStep === 'loop'" class="cpr-step-card">
+        <view class="mode-badge" :class="isDrill ? 'mode-badge--drill' : 'mode-badge--real'">
+          <text class="mode-badge-icon">{{ isDrill ? '○' : '⚠' }}</text>
+          <text>{{ isDrill ? $t('rescue.modeBadge.drill') : $t('rescue.modeBadge.real') }}</text>
+        </view>
         <view class="step-icon-wrap" style="background:linear-gradient(135deg,#C0392B,#8B2A1F);"><text class="step-icon-emoji">🔁</text></view>
         <text class="step-action-label">{{ $t('rescue.loop.actionLabel', { rounds }) }}</text>
         <text class="step-quote">{{ $t('rescue.loop.quote') }}</text>
@@ -194,6 +228,25 @@
         <StepTimer :seconds="3" @done="nextRound" />
         <view class="step-buttons"><view class="step-btn-primary" @click="nextRound">{{ $t('rescue.loop.start') }}</view></view>
       </view>
+
+      <!-- 常驻收尾入口：120 到场后显式交接，不再只能按返回键静默退出。 -->
+      <view class="cpr-takeover" @click="finishTakeover">
+        <text class="cpr-takeover-icon">✓</text>
+        <text>{{ $t('rescue.finish.takeover') }}</text>
+      </view>
+    </view>
+
+    <!-- === 阶段3：完结/善后 === -->
+    <view v-if="stage === 'finish'" class="rescue-finish">
+      <view class="mode-badge" :class="isDrill ? 'mode-badge--drill' : 'mode-badge--real'">
+        <text class="mode-badge-icon">{{ isDrill ? '○' : '⚠' }}</text>
+        <text>{{ isDrill ? $t('rescue.modeBadge.drill') : $t('rescue.modeBadge.real') }}</text>
+      </view>
+      <view class="finish-check" aria-hidden="true">✓</view>
+      <text class="finish-title">{{ isDrill ? $t('rescue.finish.drillTitle') : $t('rescue.finish.title') }}</text>
+      <text class="finish-sub">{{ $t('rescue.finish.sub') }}</text>
+      <text class="finish-support">{{ $t('rescue.finish.support') }}</text>
+      <view class="finish-end" @click="endGuidance">{{ $t('rescue.finish.end') }}</view>
     </view>
 
     <!-- 确认弹层 -->
@@ -229,6 +282,7 @@ import { voice, type VoiceLang } from '@/utils/voice'
 import { i18n } from '@/i18n'
 import { playClick } from '@/utils/audio'
 import { reportSosEvent, newSosEventId } from '@/api/sos'
+import { setAedEntryMode } from '@/utils/aed-entry'
 
 // --- 模式检测 ---
 const pages = getCurrentPages()
@@ -236,10 +290,12 @@ const page = pages[pages.length - 1] as any
 const isDrill = computed(() => page?.options?.mode === 'drill')
 
 // --- 状态 ---
-const stage = ref<'decision' | 'cpr'>('decision')
+const stage = ref<'decision' | 'cpr' | 'finish'>('decision')
 const cprStep = ref<number | 'aed' | 'loop'>(0)
 const confirmVisible = ref(false)
 const confirmed = ref(false)
+/** 按压长说明是否展开（P1-2：首屏只留短句，长 keyText/keyDetail 收进折叠区）。 */
+const showCprDetail = ref(false)
 
 const pressCount = ref(0)
 const rounds = ref(0)
@@ -376,6 +432,38 @@ function startCpr() {
   void reportSosEvent({ clientEventId: newSosEventId(), isDrill: isDrill.value })
 }
 function backToDecision() { stopVoice(); stage.value = 'decision'; stopAll() }
+
+/** P0-3：120 已接手 —— 停掉全部计时/语音，进入显式完结屏（不自动跳转）。 */
+function finishTakeover() {
+  stopAll()
+  stage.value = 'finish'
+}
+
+/** 重置本页所有急救状态（完结后回到初始态，随后由调用方跳转）。 */
+function resetLocalState() {
+  stopAll()
+  stage.value = 'decision'
+  cprStep.value = 0
+  confirmVisible.value = false
+  confirmed.value = false
+  pressCount.value = 0
+  rounds.value = 0
+  elapsed.value = '00:00'
+  totalSeconds.value = 0
+  pressNumStarted.value = false
+  pressNumValue.value = '0'
+  pressLabelState.value = 'idle'
+  breathCounter.value = '1001'
+  ventRound.value = 1
+  aedPhase.value = 0
+  showCprDetail.value = false
+}
+
+/** 完结屏「结束本次指引」：重置本地状态并回首页。 */
+function endGuidance() {
+  resetLocalState()
+  uni.switchTab({ url: '/pages/home/index' })
+}
 function goBack() { const p = getCurrentPages(); if (p.length > 1) uni.navigateBack(); else uni.switchTab({ url: '/pages/home/index' }) }
 /** 中断急救。`reason` 是**已翻译**的原因文本（调用方在模板里用 `$t(...)` 传入）。 */
 function abort(reason: string) {
@@ -417,7 +505,12 @@ function startPress() {
   tick(); pressTimer = setInterval(tick, 545) as unknown as number
 }
 function stopPress() { if (pressTimer) { clearInterval(pressTimer); pressTimer = null } }
-function goAedFlow() { stopPress(); uni.switchTab({ url: '/pages/aed/index' }) }
+function goAedFlow() {
+  stopPress()
+  // P0-1：把本次进入 AED 页的真实/演习上下文传过去（tabBar 页不能带 query）。
+  setAedEntryMode(isDrill.value ? 'drill' : 'real')
+  uni.switchTab({ url: '/pages/aed/index' })
+}
 function advanceAedPhase() { if (aedPhase.value === 0) aedPhase.value = 1; else if (aedPhase.value === 1) aedPhase.value = 2; else { cprStep.value = 4; pressCount.value = 0; pressNumStarted.value = true; pressNumValue.value = '0' } }
 function cancelAed() { cprStep.value = 4 }
 function advanceVent() { if (ventRound.value === 1) ventRound.value = 2; else { rounds.value++; cprStep.value = 'loop' } }
@@ -465,14 +558,22 @@ onUnmounted(() => stopAll())
 .training-banner-icon { font-size: 32rpx; flex-shrink: 0; }
 .training-banner-body { flex: 1; }
 .training-banner-title { display: block; font-family: var(--serif); font-size: 24rpx; font-weight: 700; color: #F59E0B; }
-.training-banner-sub { display: block; font-size: 20rpx; color: rgba(255,255,255,0.6); margin-top: 2rpx; }
+.training-banner-sub { display: block; font-size: 20rpx; color: var(--ds-dark-text-sub); margin-top: 2rpx; }
 .training-banner-compact-text { font-size: 22rpx; color: #F59E0B; font-weight: 600; }
 .cpr-banner { padding: 14rpx 40rpx; background: rgba(245,158,11,0.1); }
+
+/* 模式徽标（P0-2）：文字 + 形状 + 色三通道，真实=实心红+三角，演习=琥珀描边+空心圆。 */
+.mode-badge { display: inline-flex; align-items: center; justify-content: center; gap: 10rpx; min-height: 64rpx; padding: 6rpx 24rpx; border-radius: 999rpx; font-family: var(--mono); font-size: 22rpx; font-weight: 800; letter-spacing: 2rpx; margin: 0 auto 28rpx; box-sizing: border-box; }
+.mode-badge--real { background: var(--rescue-red); border: 2px solid var(--rescue-red); color: #fff; }
+.mode-badge--drill { background: rgba(245,158,11,0.12); border: 2px dashed #F59E0B; color: #F59E0B; }
+.mode-badge-icon { font-size: 24rpx; line-height: 1; }
+.mode-badge--real .mode-badge-icon { color: #fff; }
+.mode-badge--drill .mode-badge-icon { color: #F59E0B; }
 
 .rescue-appbar { display: flex; align-items: center; padding: 28rpx 40rpx; gap: 24rpx; text{color:#fff;} }
 .rescue-back { font-size: 48rpx; width: 72rpx; height: 72rpx; display: flex; align-items: center; justify-content: center; }
 .rescue-title { flex: 1; font-family: var(--serif); font-weight: 700; font-size: 36rpx; }
-.rescue-call-120 { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); padding: 16rpx 28rpx; border-radius: 40rpx; font-size: 24rpx; font-family: var(--mono); font-weight: 600; display: flex; align-items: center; gap: 12rpx; }
+.rescue-call-120 { background: rgba(255,255,255,0.1); border: 1px solid var(--ds-dark-border); padding: 16rpx 28rpx; min-height: 44px; box-sizing: border-box; border-radius: 40rpx; font-size: 24rpx; font-family: var(--mono); font-weight: 600; display: flex; align-items: center; gap: 12rpx; }
 .rescue-120-dot { color: #FF6B5B; }
 .rescue-settings { font-size: 36rpx; }
 
@@ -485,94 +586,112 @@ onUnmounted(() => stopAll())
 }
 .decision-headline { text-align: center; padding: 0 40rpx 56rpx; }
 .decision-main { font-family: var(--serif); font-size: 64rpx; font-weight: 900; line-height: 1.2; display: block; margin-bottom: 20rpx; }
-.decision-sub { font-size: 28rpx; opacity: 0.7; }
+.decision-sub { font-size: 28rpx; color: var(--ds-dark-text-sub); }
 .sos-btn-wrap { padding: 0 40rpx 32rpx; }
 
-.decision-auto-box { margin: 0 40rpx 40rpx; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 28rpx; padding: 28rpx 36rpx; }
-.decision-auto-label { font-family: var(--mono); font-size: 20rpx; letter-spacing: 3rpx; color: rgba(255,255,255,0.5); margin-bottom: 20rpx; display: block; }
+.decision-auto-box { margin: 0 40rpx 40rpx; background: rgba(255,255,255,0.04); border: 1px solid var(--ds-dark-border); border-radius: 28rpx; padding: 28rpx 36rpx; }
+.decision-auto-label { font-family: var(--mono); font-size: 20rpx; letter-spacing: 3rpx; color: var(--ds-dark-text-sub); margin-bottom: 20rpx; display: block; }
 .decision-auto-row { display: flex; gap: 20rpx; }
-.decision-auto-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8rpx; font-size: 24rpx; color: rgba(255,255,255,0.85); }
+.decision-auto-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8rpx; font-size: 24rpx; color: var(--ds-dark-text); }
 .decision-auto-icon { width: 64rpx; height: 64rpx; background: rgba(245,158,11,0.2); border-radius: 20rpx; display: flex; align-items: center; justify-content: center; color: #F59E0B; font-size: 28rpx; }
 
-.decision-other-label { font-family: var(--mono); font-size: 20rpx; letter-spacing: 2rpx; color: rgba(255,255,255,0.5); margin-bottom: 24rpx; text-align: center; }
+.decision-other-label { font-family: var(--mono); font-size: 20rpx; letter-spacing: 2rpx; color: var(--ds-dark-text-sub); margin-bottom: 24rpx; text-align: center; }
 .decision-other-grid { padding: 0 40rpx; display: grid; grid-template-columns: 1fr 1fr; gap: 20rpx; }
-.decision-other-btn { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 24rpx; padding: 24rpx; display: flex; align-items: center; gap: 20rpx; text-align: left; &.decision-other-wide{grid-column:span 2;} }
+.decision-other-btn { background: rgba(255,255,255,0.05); border: 1px solid var(--ds-dark-border); border-radius: 24rpx; padding: 24rpx; min-height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: 20rpx; text-align: left; &.decision-other-wide{grid-column:span 2;} }
 .decision-other-emoji { font-size: 40rpx; flex-shrink: 0; }
 .decision-other-name { font-family: var(--serif); font-weight: 700; font-size: 26rpx; line-height: 1.2; display: block; }
-.decision-other-desc { font-size: 20rpx; color: rgba(255,255,255,0.5); margin-top: 4rpx; display: block; }
-.decision-legal { display: flex; align-items: center; gap: 20rpx; justify-content: center; font-size: 22rpx; color: rgba(255,255,255,0.4); font-family: var(--mono); padding: 0 40rpx 48rpx; }
+.decision-other-desc { font-size: 20rpx; color: var(--ds-dark-text-sub); margin-top: 4rpx; display: block; }
+.decision-legal { display: flex; align-items: center; gap: 20rpx; justify-content: center; font-size: 22rpx; color: var(--ds-dark-text-sub); font-family: var(--mono); padding: 0 40rpx 48rpx; }
 
-.step-progress { display: flex; align-items: center; padding: 16rpx 40rpx 24rpx; }
-.step-pill { width: 72rpx; height: 72rpx; border-radius: 50%; background: rgba(255,255,255,0.1); border: 1.5px solid rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-weight: 700; font-size: 28rpx; color: rgba(255,255,255,0.5); position: relative; flex-shrink: 0; z-index: 1;
+.step-progress { display: flex; align-items: center; padding: 16rpx 40rpx 72rpx; }
+.step-pill { width: 72rpx; height: 72rpx; border-radius: 50%; background: rgba(255,255,255,0.1); border: 1.5px solid var(--ds-dark-border); display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-weight: 700; font-size: 28rpx; color: var(--ds-dark-text-sub); position: relative; flex-shrink: 0; z-index: 1;
   &.active{background:var(--rescue-red);border-color:var(--rescue-red);color:#fff;box-shadow:0 0 32rpx rgba(192,57,43,0.5);}
   &.done{background:rgba(52,210,119,0.2);border-color:var(--green);color:var(--green);}
 }
 .step-pill+.step-pill{margin-left:8rpx;}
-.step-pill-label{position:absolute;bottom:-32rpx;font-size:18rpx;font-weight:500;white-space:nowrap;color:rgba(255,255,255,0.5);}
+/* P1-1：固定 72rpx + nowrap 会把 "Compress"/"Ventilate" 挤出/叠在一起。
+   标签放宽到 132rpx、允许两行；容器补底部 padding，避免压到步骤卡。 */
+.step-pill-label{position:absolute;bottom:-56rpx;left:50%;transform:translateX(-50%);width:132rpx;font-size:18rpx;font-weight:500;line-height:1.15;text-align:center;white-space:normal;color:var(--ds-dark-text-sub);}
 .step-pill.active .step-pill-label{color:#fff;}
 
 .cpr-step-card{padding:48rpx 40rpx 40rpx;text-align:center;}
 .step-icon-wrap{width:200rpx;height:200rpx;border-radius:64rpx;display:flex;align-items:center;justify-content:center;margin:0 auto 40rpx;box-shadow:0 24rpx 64rpx rgba(0,0,0,0.3);}
 .step-icon-emoji{font-size:96rpx;}
-.step-action-label{font-family:var(--mono);font-size:24rpx;letter-spacing:4rpx;color:rgba(255,255,255,0.7);margin-bottom:24rpx;display:block;}
+.step-action-label{font-family:var(--mono);font-size:24rpx;letter-spacing:4rpx;color:var(--ds-dark-text);margin-bottom:24rpx;display:block;}
 .step-quote{font-family:var(--serif);font-size:44rpx;font-weight:900;color:#fff;margin-bottom:32rpx;display:block;line-height:1.3;}
-.step-detail{font-size:28rpx;line-height:1.6;color:rgba(255,255,255,0.8);background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:28rpx;padding:28rpx 36rpx;margin-bottom:40rpx;text-align:left;}
+.step-detail{font-size:28rpx;line-height:1.6;color:var(--ds-dark-text);background:rgba(255,255,255,0.05);border:1px solid var(--ds-dark-border);border-radius:28rpx;padding:28rpx 36rpx;margin-bottom:40rpx;text-align:left;}
 .step-tasks{display:flex;flex-direction:column;gap:20rpx;margin-bottom:32rpx;text-align:left;}
-.step-task{display:flex;gap:24rpx;align-items:flex-start;padding:28rpx 32rpx;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:24rpx;
-  &.done{background:rgba(52,210,119,0.1);border-color:rgba(52,210,119,0.3);}
-  &.active{background:rgba(245,158,11,0.15);border-color:rgba(245,158,11,0.4);}
+.step-task{display:flex;gap:24rpx;align-items:flex-start;padding:28rpx 32rpx;background:rgba(255,255,255,0.05);border:1px solid var(--ds-dark-border);border-radius:24rpx;
+  &.done{background:rgba(52,210,119,0.1);border-color:rgba(52,210,119,0.5);}
+  &.active{background:rgba(245,158,11,0.15);border-color:rgba(245,158,11,0.5);}
 }
 .step-task-check{width:56rpx;height:56rpx;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:28rpx;font-weight:700;flex-shrink:0;
-  &.todo{background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.5);}
+  &.todo{background:rgba(255,255,255,0.1);color:var(--ds-dark-text-sub);}
 }
 .step-task-text{font-size:28rpx;font-weight:500;}
-.step-task-sub{font-size:22rpx;color:rgba(255,255,255,0.45);margin-top:4rpx;}
+.step-task-sub{font-size:22rpx;color:var(--ds-dark-text-sub);margin-top:4rpx;}
 .step-buttons{display:flex;gap:24rpx;}
-.step-btn-primary{flex:1;padding:32rpx;border-radius:28rpx;background:var(--rescue-red);color:#fff;font-family:var(--serif);font-size:30rpx;font-weight:700;box-shadow:0 12rpx 36rpx rgba(192,57,43,0.4);}
-.step-btn-secondary{flex:1;padding:32rpx;border-radius:28rpx;background:rgba(255,255,255,0.06);color:#fff;border:2px solid rgba(255,255,255,0.15);font-family:var(--serif);font-size:30rpx;font-weight:700;}
+.step-btn-primary{flex:1;padding:32rpx;min-height:44px;box-sizing:border-box;border-radius:28rpx;background:var(--rescue-red);color:#fff;font-family:var(--serif);font-size:30rpx;font-weight:700;box-shadow:0 12rpx 36rpx rgba(192,57,43,0.4);display:flex;align-items:center;justify-content:center;}
+.step-btn-secondary{flex:1;padding:32rpx;min-height:44px;box-sizing:border-box;border-radius:28rpx;background:rgba(255,255,255,0.06);color:#fff;border:2px solid var(--ds-dark-border);font-family:var(--serif);font-size:30rpx;font-weight:700;display:flex;align-items:center;justify-content:center;}
 
 .cpr-bar{display:flex;justify-content:space-between;align-items:center;padding:20rpx 28rpx;background:rgba(255,255,255,0.06);border-radius:24rpx;margin-bottom:40rpx;font-family:var(--mono);font-size:22rpx;}
 .cpr-bar-item{display:flex;flex-direction:column;align-items:center;gap:4rpx;}
-.cpr-bar-label{opacity:0.6;font-size:20rpx;}
+.cpr-bar-label{color:var(--ds-dark-text-sub);font-size:20rpx;}
 .cpr-bar-value{font-size:28rpx;font-weight:700;}
 
 .cpr-instruction{background:rgba(255,255,255,0.06);border-radius:32rpx;padding:40rpx;margin:0 0 32rpx;border-left:6rpx solid var(--rescue-red);}
 .cpr-instruction-num{font-family:var(--mono);font-size:22rpx;color:var(--rescue-red);letter-spacing:2rpx;margin-bottom:12rpx;font-weight:700;display:block;}
-.cpr-instruction-text{font-family:var(--serif);font-size:32rpx;font-weight:700;display:block;margin-bottom:16rpx;}
-.cpr-instruction-detail{font-size:24rpx;opacity:0.75;line-height:1.6;display:block;}
+.cpr-instruction-text{font-family:var(--serif);font-size:34rpx;font-weight:700;color:var(--ds-dark-text);display:block;margin-bottom:16rpx;}
+.cpr-instruction-toggle{width:44px;height:44px;margin:0 auto;display:flex;align-items:center;justify-content:center;border:1px solid var(--ds-dark-border);border-radius:50%;color:var(--ds-dark-text-sub);}
+.cpr-instruction-toggle-icon{font-size:32rpx;line-height:1;}
+.cpr-instruction-more{margin-top:16rpx;padding-top:16rpx;border-top:1px solid var(--ds-dark-border);}
+.cpr-instruction-keytext{font-family:var(--serif);font-size:26rpx;font-weight:700;color:var(--ds-dark-text);display:block;margin-bottom:8rpx;}
+.cpr-instruction-detail{font-size:24rpx;color:var(--ds-dark-text);line-height:1.6;display:block;}
 .cpr-actions{display:flex;gap:20rpx;}
-.cpr-action{flex:1;padding:28rpx;background:rgba(255,255,255,0.08);border-radius:24rpx;font-size:24rpx;display:flex;flex-direction:column;align-items:center;gap:8rpx;border:1px solid rgba(255,255,255,0.1);color:#fff;
+.cpr-action{flex:1;padding:28rpx;min-height:44px;box-sizing:border-box;background:rgba(255,255,255,0.08);border-radius:24rpx;font-size:24rpx;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8rpx;border:1px solid var(--ds-dark-border);color:#fff;
   &.aed-action{background:rgba(245,158,11,0.2);border-color:rgba(245,158,11,0.5);}
   &.danger{background:var(--rescue-red);border-color:var(--rescue-red);}
 }
 .cpr-action-icon{font-size:40rpx;}
-.cpr-action-media{margin-top:20rpx;padding:28rpx;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.25);border-radius:24rpx;display:flex;align-items:center;justify-content:center;gap:12rpx;color:#60A5FA;font-size:26rpx;font-weight:600;}
+.cpr-action-media{margin-top:20rpx;padding:28rpx;min-height:44px;box-sizing:border-box;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.5);border-radius:24rpx;display:flex;align-items:center;justify-content:center;gap:12rpx;color:#60A5FA;font-size:26rpx;font-weight:600;}
 .cpr-action-media-icon{font-size:32rpx;}
+
+/* P0-3：CPR 阶段常驻收尾入口（120 到场后显式交接）。 */
+.cpr-takeover{display:flex;align-items:center;justify-content:center;gap:12rpx;margin:40rpx 40rpx 0;padding:24rpx;min-height:44px;box-sizing:border-box;border-radius:28rpx;background:rgba(52,210,119,0.16);border:2px solid rgba(52,210,119,0.6);color:#34D277;font-family:var(--serif);font-size:28rpx;font-weight:700;}
+.cpr-takeover-icon{font-size:30rpx;font-weight:900;}
 
 .vent-img{width:100%;height:360rpx;border-radius:24rpx;margin-bottom:32rpx;animation:float-img 4s ease-in-out infinite;}
 .vent-checklist{display:flex;flex-direction:column;gap:20rpx;margin-bottom:40rpx;text-align:left;}
-.vent-item{display:flex;align-items:center;gap:28rpx;padding:28rpx 36rpx;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:24rpx;transition:all 0.3s;
-  &.done{background:rgba(52,210,119,0.1);border-color:rgba(52,210,119,0.4);.vent-num{background:var(--green);}}
+.vent-item{display:flex;align-items:center;gap:28rpx;padding:28rpx 36rpx;background:rgba(255,255,255,0.05);border:1px solid var(--ds-dark-border);border-radius:24rpx;transition:all 0.3s;
+  &.done{background:rgba(52,210,119,0.1);border-color:rgba(52,210,119,0.5);.vent-num{background:var(--green);}}
   &.active{background:rgba(192,57,43,0.2);border-color:var(--rescue-red);box-shadow:0 0 32rpx rgba(192,57,43,0.3);.vent-num{background:var(--rescue-red);}}
 }
 .vent-num{width:64rpx;height:64rpx;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:28rpx;flex-shrink:0;color:#fff;}
 .vent-text{font-size:30rpx;font-weight:700;font-family:var(--serif);}
-.vent-sub{display:block;font-size:22rpx;font-weight:400;color:rgba(255,255,255,0.6);margin-top:4rpx;}
+.vent-sub{display:block;font-size:22rpx;font-weight:400;color:var(--ds-dark-text-sub);margin-top:4rpx;}
+
+/* P0-3：完结/善后屏（显式结束动作，不自动跳转）。 */
+.rescue-finish{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:80rpx 40rpx calc(80rpx + env(safe-area-inset-bottom));text-align:center;}
+.finish-check{width:120rpx;height:120rpx;border-radius:50%;border:4px solid #34D277;color:#34D277;display:flex;align-items:center;justify-content:center;font-size:56rpx;font-weight:900;margin:0 auto 40rpx;}
+.finish-title{font-family:var(--serif);font-size:52rpx;font-weight:900;line-height:1.25;color:var(--ds-dark-text);display:block;}
+.finish-sub{font-size:30rpx;line-height:1.55;color:var(--ds-dark-text);margin-top:24rpx;display:block;}
+.finish-support{font-size:24rpx;line-height:1.6;color:var(--ds-dark-text-sub);margin-top:32rpx;display:block;}
+.finish-end{width:100%;min-height:44px;box-sizing:border-box;margin-top:48rpx;padding:28rpx;border-radius:28rpx;background:var(--rescue-red);color:#fff;font-family:var(--serif);font-size:32rpx;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 16rpx 48rpx rgba(192,57,43,0.5);}
 
 .confirm-body{display:flex;flex-direction:column;gap:24rpx;}
-.confirm-drill-box{display:flex;gap:20rpx;align-items:flex-start;padding:28rpx 32rpx;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.25);border-radius:28rpx;}
+.confirm-drill-box{display:flex;gap:20rpx;align-items:flex-start;padding:28rpx 32rpx;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.5);border-radius:28rpx;}
 .confirm-drill-icon{font-size:40rpx;flex-shrink:0;}
 .confirm-drill-title{display:block;font-size:26rpx;font-weight:700;color:#F59E0B;margin-bottom:4rpx;}
-.confirm-drill-desc{font-size:22rpx;color:rgba(255,255,255,0.5);}
-.confirm-body-text{font-size:26rpx;color:rgba(255,255,255,0.75);line-height:1.75;padding:28rpx 32rpx;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:28rpx;}
-.confirm-check{display:flex;align-items:flex-start;gap:24rpx;padding:28rpx 0;border-top:1px solid rgba(255,255,255,0.08);border-bottom:1px solid rgba(255,255,255,0.08);}
-.confirm-checkbox{width:44rpx;height:44rpx;border-radius:12rpx;border:2px solid rgba(255,255,255,0.3);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2rpx;color:#fff;font-size:24rpx;font-weight:700;
+.confirm-drill-desc{font-size:22rpx;color:var(--ds-dark-text-sub);}
+.confirm-body-text{font-size:26rpx;color:var(--ds-dark-text);line-height:1.75;padding:28rpx 32rpx;background:rgba(255,255,255,0.03);border:1px solid var(--ds-dark-border);border-radius:28rpx;}
+.confirm-check{display:flex;align-items:center;min-height:44px;box-sizing:border-box;gap:24rpx;padding:28rpx 0;border-top:1px solid var(--ds-dark-border);border-bottom:1px solid var(--ds-dark-border);}
+.confirm-checkbox{width:44rpx;height:44rpx;border-radius:12rpx;border:2px solid var(--ds-dark-border);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff;font-size:24rpx;font-weight:700;
   &.checked{background:var(--green);border-color:var(--green);}
 }
-.confirm-check-label{font-size:26rpx;color:rgba(255,255,255,0.85);line-height:1.5;}
-.confirm-btn{width:100%;padding:36rpx;border-radius:36rpx;font-family:var(--serif);font-size:34rpx;font-weight:900;text-align:center;transition:all 0.2s;
+.confirm-check-label{font-size:26rpx;color:var(--ds-dark-text);line-height:1.5;}
+.confirm-btn{width:100%;padding:36rpx;min-height:44px;box-sizing:border-box;border-radius:36rpx;font-family:var(--serif);font-size:34rpx;font-weight:900;text-align:center;transition:all 0.2s;
   &.ready{background:linear-gradient(135deg,#C0392B,#8B2A1F);color:#fff;box-shadow:0 16rpx 48rpx rgba(192,57,43,0.5);}
-  &.disabled{background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.3);}
+  &.disabled{background:rgba(255,255,255,0.08);color:var(--ds-dark-text-sub);}
 }
 
 @keyframes blink{0%,100%{opacity:1;}50%{opacity:0.3;}}

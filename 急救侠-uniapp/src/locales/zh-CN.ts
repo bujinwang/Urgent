@@ -91,26 +91,51 @@ export default {
       compact: '演习 · 不会拨打 120',
     },
 
+    /** 真实/演习模式徽标（P0-2：每步卡常驻，文字 + 形状 + 色三通道，不只靠颜色）。 */
+    modeBadge: {
+      real: '真实急救',
+      drill: '演习演练',
+    },
+
+    /** 步骤计时器数字（P1-3：进度条之外的秒数）。`{n}` 由组件插值。 */
+    timer: {
+      seconds: '{n} 秒',
+    },
+
+    /** 流程收尾屏（P0-3：120 接手后的显式结束，不再只能按返回键静默退出）。 */
+    finish: {
+      /** CPR 阶段常驻入口：急救员已到场接手。 */
+      takeover: '120 已接手',
+      title: '120 急救员已接手',
+      sub: '继续按压，直到急救员接过双手',
+      end: '结束本次指引',
+      support: '你的协助已记录 · 善意救助受《民法典》184 条保护',
+      drillTitle: '演习完成',
+    },
+
     /** === 阶段1：决策 === */
     decision: {
       tag: { drill: '演习 · 熟悉 CPR 流程', real: 'EMERGENCY · 黄金 4 分钟' },
       main: '患者倒地无反应？',
       sub: '深呼吸 · 您不会孤军奋战',
       start: { drill: '开始 CPR 演习', real: '立即启动 CPR' },
-      startSub: { drill: '熟悉全流程 · 模拟调度 AED 小队', real: '全自动呼叫 120 + 调度 AED 小队' },
-      autoLabel: { drill: '演习模式 · 系统将模拟以下操作：', real: '点击后 5 秒内系统自动:' },
+      // ⚠️ P0-4（2026-12-02）：原「全自动呼叫 120 + 调度 AED 小队」「点击后 5 秒内系统自动」
+      //    与实现不符（120 需用户手动拨打，未实现自动调度）。真实急救中这句会让人
+      //    误以为 120 已接通而停止自救 ⇒ 改为**可证事实 + 指令**。
+      startSub: { drill: '熟悉全流程 · 模拟调度 AED 小队', real: '每一步都有指引 · 请同时拨打 120' },
+      autoLabel: { drill: '演习模式 · 以下操作仅为模拟：', real: '启动后请立即：' },
       other: '其他紧急情况',
       legalSave: '🛡 善意救助免责',
       legalLaw: '《民法典》184 条',
     },
 
-    /** 决策页"系统自动操作"三格。 */
+    /** 决策页"启动后请立即"三格（P0-4：真实态改为**指令**，不再声称系统自动执行）。 */
     auto: {
-      call120: '呼叫 120',
+      call120: '拨打 120',
       call120Drill: '模拟呼叫 120',
-      volunteers: '召志愿者',
+      volunteers: '呼救附近志愿者',
       volunteersDrill: '模拟召志愿者',
-      aed: '派 AED',
+      aed: '取用附近 AED',
       aedDrill: '模拟派 AED',
     },
 
@@ -191,6 +216,8 @@ export default {
       },
       keyNum: '按压要点',
       keyText: '双掌交叠 · 胸骨中下段 · 下压 5-6cm',
+      /** 短句常驻（P1-2：英文长句会把按压区挤出首屏，首屏只放短句）。 */
+      keyTextShort: '胸骨中下段 · 下压 5-6cm',
       /** `v-html`：整句含 `<strong>`。 */
       keyDetail: '手臂保持<strong style="color:#FF8B5B;">伸直</strong>，借上半身重量。',
       callHelper: '叫人协助',
@@ -392,6 +419,10 @@ export default {
   aed: {
     /** 顶部演习横幅。 */
     drillBanner: '演习模式 · 探索 AED 随时可取',
+    /** 从**真实急救**进入地图时的横幅（P0-1：绝不能显示"演习"）。 */
+    emergencyBanner: '真实急救 · 取用 AED 后尽快返回按压',
+    /** 降级草图的位置精度声明（P0-1 连带：草图坐标是模拟值，不能让人当精确导航）。 */
+    sketchNotice: '示意位置，非精确坐标',
     home: '首页',
     /** 探索者身份行 `{tier} 探索者` 的固定后缀。 */
     explorerTier: '探索者',
@@ -526,6 +557,42 @@ export default {
         withdrawOk: '已撤回信息共享',
         withdrawFailed: '撤回失败',
       },
+    },
+
+    /**
+     * `pages/aed/custodian-alert.vue` —— 责任人收到求助后的授权页（P1-6：原全页硬编码中文）。
+     *
+     * ⚠️ `hint` 是**安全承诺载体**（"不会远程改变设备状态"）：抽 key 时逐字搬运，**不得改语义**。
+     */
+    custodianAlert: {
+      title: 'AED 求助',
+      loading: '加载中…',
+      requester: '求助人',
+      requesterFallback: '急救者',
+      device: '设备',
+      status: '状态',
+      remaining: '剩余',
+      deny: '拒绝',
+      authorize: '确认授权',
+      hint: '「确认授权」表示你已知晓并同意对方取用该 AED，便于现场联络，不会远程改变设备状态。',
+      inboxTitle: '我的待处理求助',
+      inboxEmpty: '暂无待处理求助',
+      loadFailed: '加载失败或无权查看该求助',
+      timeout: '已超时',
+      resultAcknowledged: '已确认授权，请对方取用 AED',
+      resultRejected: '你已拒绝本次求助，建议对方现场取用并留痕',
+      resultExpired: '已超时，建议对方现场取用并留痕',
+      statusAcknowledged: '已确认授权',
+      statusRejected: '已拒绝',
+      statusExpired: '已超时',
+      statusSent: '已通知',
+      statusUnreachable: '待确认',
+      statusPending: '待处理',
+      toastAuthorized: '已确认授权',
+      toastDenied: '已拒绝',
+      toastAlreadyResponded: '该求助已被他人确认',
+      toastForbidden: '无权限操作该求助',
+      toastFailed: '操作失败',
     },
   },
 
@@ -744,5 +811,81 @@ export default {
     verifyInputLabel: '证明编号',
     printHint: '请在浏览器中打印',
     loadFailed: '加载服务证明失败',
+  },
+
+  /**
+   * 2026-12-02 UI/UX 评审 P1-6：登录页 / 推送设置 / 新手引导 / 任务横幅的硬编码中文抽 key。
+   * 均为**新增**命名空间，不影响既有 key。
+   */
+  auth: {
+    login: {
+      appName: '急救侠',
+      tabLogin: '登录',
+      tabRegister: '注册',
+      phone: '手机号',
+      nameOptional: '姓名（选填）',
+      interestsHint: '选择兴趣方向（可多选）',
+      blueSky: '我是蓝天救援队队员',
+      leader: '我是队长',
+      password: '密码',
+      submitLogin: '登录',
+      submitRegister: '注册并登录',
+      forgot: '忘记密码？',
+      demo: '🔑 Demo 体验登录',
+      toasts: {
+        phoneInvalid: '请输入11位手机号',
+        passwordEmpty: '请输入密码',
+        loginSuccess: '登录成功',
+        registerSuccess: '注册成功',
+        failed: '操作失败，请用 Demo 登录',
+        leaderNeedsGrant: '队长身份需管理端授予，注册后默认为队员',
+        forgotNeedLogin: '为账号安全，重置密码需先登录（或用微信登录）',
+        resetTitle: '重置密码',
+        resetPrompt: '为 {phone} 设置新密码？',
+        resetPlaceholder: '新密码（至少2位）',
+        resetSuccess: '密码已重置，请登录',
+        resetFailed: '重置失败：仅可重置本人密码',
+        demoSuccess: 'Demo 登录成功',
+      },
+      interest: {
+        medical: '🩺 CPR/急救',
+        pet: '🐱 流浪猫狗',
+        wildlife: '🦅 野生动物',
+        disaster: '🚨 规模救援',
+        trail: '🥾 徒步',
+      },
+    },
+  },
+
+  pushSettings: {
+    title: '消息通知',
+    desc: '管理您希望收到的推送通知类型',
+    tip: '点击任意开关，微信将弹出订阅授权窗口，请选择"允许"以接收通知。',
+    footer: '通知通过微信订阅消息发送。您可以在微信中随时关闭某类通知。',
+    on: '已开启',
+    off: '已关闭',
+    toastOn: '订阅成功',
+    toastOff: '已关闭通知',
+    toastFailed: '操作失败',
+    requesting: '请求授权...',
+  },
+
+  onboarding: {
+    skip: '跳过',
+    next: '下一步',
+    start: '开始使用',
+    slides: {
+      sos: { title: '一键 SOS 求救', desc: '遇到紧急情况时，一键发送 SOS 信号，附近的急救志愿者会立即收到通知并赶来支援。' },
+      aed: { title: 'AED 导航', desc: '实时查看附近 AED 设备位置、状态和可用时间。快速取用，争取黄金救援时间。' },
+      learn: { title: '急救学习', desc: 'CPR 心肺复苏、AED 使用指南、止血包扎… 随时随地学习急救技能，成为生命守护者。' },
+      push: { title: '推送通知', desc: '开启通知后，有新救援任务、演习或 AED 维护提醒时会第一时间通知您。' },
+    },
+  },
+
+  missionBanner: {
+    tag: 'MISSION · 紧急任务',
+    title: '{distance}m 外 CPR 协作任务',
+    detail: '系统正在召集 {volunteers} 人小队 · 你负责 AED 准备',
+    cta: '立即查看',
   },
 }

@@ -26,9 +26,9 @@
         />
       </view>
       <view class="onboarding-actions">
-        <text class="onboarding-skip" @click="dismiss">跳过</text>
+        <text class="onboarding-skip" @click="dismiss">{{ $t('onboarding.skip') }}</text>
         <view class="onboarding-next" @click="next">
-          <text>{{ step < slides.length - 1 ? '下一步' : '开始使用' }}</text>
+          <text>{{ step < slides.length - 1 ? $t('onboarding.next') : $t('onboarding.start') }}</text>
         </view>
       </view>
     </view>
@@ -36,42 +36,36 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 
+const { t } = useI18n()
 const ONBOARDING_SEEN_KEY = 'onboarding_seen'
 
 const visible = ref(!uni.getStorageSync(ONBOARDING_SEEN_KEY))
 const step = ref(0)
 
-const slides = [
-  {
-    icon: '🚑',
-    title: '一键 SOS 求救',
-    desc: '遇到紧急情况时，一键发送 SOS 信号，附近的急救志愿者会立即收到通知并赶来支援。',
-  },
-  {
-    icon: '⚡',
-    title: 'AED 导航',
-    desc: '实时查看附近 AED 设备位置、状态和可用时间。快速取用，争取黄金救援时间。',
-  },
-  {
-    icon: '📖',
-    title: '急救学习',
-    desc: 'CPR 心肺复苏、AED 使用指南、止血包扎… 随时随地学习急救技能，成为生命守护者。',
-  },
-  {
-    icon: '🔔',
-    title: '推送通知',
-    desc: '开启通知后，有新救援任务、演习或 AED 维护提醒时会第一时间通知您。',
-  },
+const slideDefs = [
+  { key: 'sos', icon: '🚑' },
+  { key: 'aed', icon: '⚡' },
+  { key: 'learn', icon: '📖' },
+  { key: 'push', icon: '🔔' },
 ]
+
+const slides = computed(() =>
+  slideDefs.map(slide => ({
+    icon: slide.icon,
+    title: t(`onboarding.slides.${slide.key}.title`),
+    desc: t(`onboarding.slides.${slide.key}.desc`),
+  }))
+)
 
 function onChange(e: any) {
   step.value = e.detail.current
 }
 
 function next() {
-  if (step.value < slides.length - 1) {
+  if (step.value < slides.value.length - 1) {
     step.value++
   } else {
     dismiss()

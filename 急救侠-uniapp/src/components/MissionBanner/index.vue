@@ -5,13 +5,13 @@
     <view class="mission-content">
       <view class="mission-tag">
         <view class="mission-dot" />
-        <text>MISSION · 紧急任务</text>
+        <text>{{ $t('missionBanner.tag') }}</text>
         <text class="mission-countdown">{{ countdown }}s</text>
       </view>
-      <text class="mission-title">{{ distance }}m 外 CPR 协作任务</text>
-      <text class="mission-detail">系统正在召集 {{ volunteers }} 人小队 · 你负责 AED 准备</text>
+      <text class="mission-title">{{ $t('missionBanner.title', { distance }) }}</text>
+      <text class="mission-detail">{{ $t('missionBanner.detail', { volunteers }) }}</text>
       <view class="mission-cta">
-        <text>立即查看</text>
+        <text>{{ $t('missionBanner.cta') }}</text>
         <text class="mission-arrow">→</text>
       </view>
     </view>

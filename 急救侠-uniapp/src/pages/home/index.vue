@@ -167,8 +167,6 @@ import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
 import OnboardingOverlay from '@/components/OnboardingOverlay/index.vue'
 import { onReachBottom } from '@dcloudio/uni-app'
 import LifeSparkLogo from '@/components/LifeSparkLogo/index.vue'
-import SosButton from '@/components/SosButton/index.vue'
-import MissionBanner from '@/components/MissionBanner/index.vue'
 import { useUserStore } from '@/stores/user'
 import { useTaskStore } from '@/stores/task'
 import { useNewsStore } from '@/stores/news'
@@ -423,10 +421,23 @@ function goLogin() { uni.navigateTo({ url: '/pages/auth/login' }) }
 /* 紧凑布局 */
 .home-topbar-compact { padding: 10rpx 20rpx 6rpx; }
 .home-stat-inline { font-size: 18rpx; color: var(--ink-mute); }
-.home-emergency-row { display: flex; align-items: center; gap: 8rpx; padding: 6rpx 16rpx; }
-.home-sos-compact { display: flex; align-items: center; gap: 8rpx; background: #C0392B; border-radius: 24rpx; padding: 14rpx 20rpx; }
-.home-sos-icon { font-size: 32rpx; }
-.home-sos-label { font-size: 24rpx; color: #fff; font-weight: 700; }
+/* P2-5：「急救」恢复为单一高优先级主 CTA（全宽实心红，≥44px，区别于报警/统计） */
+.home-emergency-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12rpx; padding: 12rpx 16rpx; }
+.home-sos-compact {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14rpx;
+  min-height: 96rpx;
+  padding: 0 28rpx;
+  background: linear-gradient(135deg, #C0392B 0%, #8B2A1F 100%);
+  border-radius: 24rpx;
+  box-shadow: 0 8rpx 24rpx rgba(192, 57, 43, 0.28);
+}
+.home-sos-compact:active { transform: scale(0.99); }
+.home-sos-icon { font-size: 48rpx; line-height: 1; }
+.home-sos-label { font-size: 34rpx; color: #fff; font-weight: 900; letter-spacing: 2rpx; }
 .home-emergency-item { display: flex; align-items: center; gap: 6rpx; background: #FFE8E5; border-radius: 24rpx; padding: 14rpx 20rpx; }
 .home-emergency-icon { font-size: 24rpx; }
 .home-emergency-label { font-size: 22rpx; color: #C0392B; font-weight: 600; }

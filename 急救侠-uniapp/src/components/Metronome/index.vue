@@ -19,8 +19,8 @@ interface Props {
 }
 
 withDefaults(defineProps<Props>(), {
-  display: '准备',
-  label: '点圆圈可重置',
+  display: '',
+  label: '',
   running: true,
 })
 
@@ -77,10 +77,9 @@ defineEmits<{
 
 .metronome-label {
   font-size: 24rpx;
-  opacity: 0.6;
   letter-spacing: 4rpx;
   margin-top: 8rpx;
-  color: #fff;
+  color: var(--ds-dark-text-sub);
   display: block;
 }
 </style>

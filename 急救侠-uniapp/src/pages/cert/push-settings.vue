@@ -1,8 +1,8 @@
 <template>
   <view class="page-push">
     <view class="push-header">
-      <text class="push-header-title">消息通知</text>
-      <text class="push-header-desc">管理您希望收到的推送通知类型</text>
+      <text class="push-header-title">{{ $t('pushSettings.title') }}</text>
+      <text class="push-header-desc">{{ $t('pushSettings.desc') }}</text>
     </view>
 
     <view class="push-list">
@@ -10,12 +10,15 @@
         v-for="tmpl in push.templateOptions"
         :key="tmpl.key"
         class="push-item"
+        role="switch"
+        :aria-checked="tmpl.subscribed"
         @click="toggle(tmpl)"
       >
         <view class="push-item-info">
           <text class="push-item-label">{{ tmpl.label }}</text>
           <text class="push-item-desc">{{ tmpl.description }}</text>
         </view>
+        <text class="push-toggle-text">{{ tmpl.subscribed ? $t('pushSettings.on') : $t('pushSettings.off') }}</text>
         <view :class="['push-toggle', tmpl.subscribed ? 'on' : 'off']">
           <view class="push-toggle-knob" />
         </view>
@@ -24,20 +27,22 @@
 
     <view v-if="!push.isSubscribed && platform === 'mp-weixin'" class="push-tip">
       <text class="push-tip-icon">💡</text>
-      <text class="push-tip-text">点击任意开关，微信将弹出订阅授权窗口，请选择"允许"以接收通知。</text>
+      <text class="push-tip-text">{{ $t('pushSettings.tip') }}</text>
     </view>
 
     <view class="push-footer">
-      <text class="push-footer-text">通知通过微信订阅消息发送。您可以在微信中随时关闭某类通知。</text>
+      <text class="push-footer-text">{{ $t('pushSettings.footer') }}</text>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { usePushStore } from '@/stores/push'
 import type { PushTemplateOption } from '@/stores/push'
 
+const { t } = useI18n()
 const push = usePushStore()
 const platform = ref('h5')
 
@@ -45,26 +50,26 @@ async function toggle(tmpl: PushTemplateOption) {
   try {
     if (tmpl.subscribed) {
       await push.unsubscribeOne(tmpl.templateId)
-      uni.showToast({ title: '已关闭通知', icon: 'none' })
+      uni.showToast({ title: t('pushSettings.toastOff'), icon: 'none' })
     } else {
       // 单个订阅：使用 requestAndRegister 触发微信弹窗
       await push.subscribeOne(tmpl.templateId)
-      uni.showToast({ title: '订阅成功', icon: 'success' })
+      uni.showToast({ title: t('pushSettings.toastOn'), icon: 'success' })
     }
   } catch (e: any) {
     console.warn('[Push] 操作失败:', e.message || e)
-    uni.showToast({ title: '操作失败', icon: 'none' })
+    uni.showToast({ title: t('pushSettings.toastFailed'), icon: 'none' })
   }
 }
 
 async function subscribeAll() {
   if (push.isSubscribed) return
   try {
-    uni.showLoading({ title: '请求授权...' })
+    uni.showLoading({ title: t('pushSettings.requesting') })
     await push.subscribeAll()
     uni.hideLoading()
     if (push.isSubscribed) {
-      uni.showToast({ title: '订阅成功', icon: 'success' })
+      uni.showToast({ title: t('pushSettings.toastOn'), icon: 'success' })
     }
   } catch (e: any) {
     uni.hideLoading()
@@ -87,11 +92,12 @@ onMounted(() => {
 .push-header-desc { font-size: 24rpx; color: var(--ink-mute); }
 
 .push-list { display: flex; flex-direction: column; gap: 16rpx; margin-bottom: 32rpx; }
-.push-item { display: flex; align-items: center; justify-content: space-between; padding: 32rpx; background: #fff; border-radius: 24rpx; border: 1px solid var(--line); }
+.push-item { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 32rpx; background: #fff; border-radius: 24rpx; border: 1px solid var(--line); box-sizing: border-box; }
 .push-item-info { flex: 1; margin-right: 24rpx; }
 .push-item-label { font-size: 28rpx; font-weight: 600; display: block; margin-bottom: 6rpx; }
 .push-item-desc { font-size: 22rpx; color: var(--ink-mute); }
 
+.push-toggle-text { font-size: 22rpx; color: var(--ink-mute); margin-right: 16rpx; flex-shrink: 0; }
 .push-toggle { width: 96rpx; height: 52rpx; border-radius: 26rpx; position: relative; transition: background 0.2s; flex-shrink: 0; }
 .push-toggle.on { background: var(--rescue-red); }
 .push-toggle.off { background: #D1D5DB; }

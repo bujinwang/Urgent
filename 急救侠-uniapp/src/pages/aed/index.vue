@@ -1,7 +1,18 @@
 <template>
   <view class="page-aed-go">
-    <!-- 演习横幅 -->
-    <view class="aed-drill-banner">
+    <!-- 模式横幅（P0-1）：真实急救 ≠ 演习，必须一眼可辨 -->
+    <view v-if="entryMode === 'real'" class="aed-emergency-banner" role="alert">
+      <view class="aed-emergency-left">
+        <text class="aed-emergency-icon">🚨</text>
+        <text class="aed-emergency-text">{{ $t('aed.emergencyBanner') }}</text>
+      </view>
+      <view class="aed-home-btn aed-home-btn-emergency" @click="goHome">
+        <text class="aed-home-icon">🏠</text>
+        <text class="aed-home-label">{{ $t('aed.home') }}</text>
+      </view>
+    </view>
+    <!-- 演习 / 探索横幅（tabBar 默认入口，行为保持不变） -->
+    <view v-else class="aed-drill-banner">
       <view class="aed-drill-left">
         <text class="aed-drill-icon">⚠️</text>
         <text class="aed-drill-text">{{ $t('aed.drillBanner') }}</text>
@@ -49,6 +60,8 @@
       <!-- 草地质感地图（无 Key 时的降级图） -->
       <view v-else class="aed-map-grass">
         <view class="aed-map-grid" />
+        <!-- 草图坐标是模拟值，必须显式告知，避免被当成精确导航（P0-1） -->
+        <text class="aed-sketch-notice">{{ $t('aed.sketchNotice') }}</text>
         <view class="aed-map-user-pin">
           <view class="aed-map-user-avatar">{{ user.profile.avatar }}</view>
           <view class="aed-map-user-pulse" />
@@ -141,6 +154,8 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
+import { consumeAedEntryMode } from '@/utils/aed-entry'
 import { useAedStore } from '@/stores/aed'
 import { useUserStore } from '@/stores/user'
 import { i18n } from '@/i18n'
@@ -159,6 +174,16 @@ import type { AedDevice } from '@/api/aed'
 const aedStore = useAedStore()
 const user = useUserStore()
 const previewAed = ref<AedDevice | null>(null)
+
+/**
+ * 进入上下文（P0-1）：`real` = 从真实急救流程 `switchTab` 进来，`drill` = 演习，
+ * `null` = tabBar 默认探索入口（保持既有演习横幅）。
+ * 一次性信箱：`onShow` 消费后立即清空，避免横幅在后续 tab 切换里残留。
+ */
+const entryMode = ref<'real' | 'drill' | null>(null)
+onShow(() => {
+  entryMode.value = consumeAedEntryMode()
+})
 
 /**
  * 真地图是否启用（PRD D3 降级判定）——按平台分流：
@@ -254,6 +279,27 @@ function goHome() {
   padding-bottom: 40rpx;
 }
 
+/* 真实急救横幅（P0-1）：深红实底 + 白字，与琥珀色演习横幅明确区分 */
+.aed-emergency-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding: 16rpx 32rpx;
+  background: linear-gradient(135deg, #8B2A1F 0%, #C0392B 100%);
+  border-bottom: 2px solid #FF6B5B;
+  box-shadow: 0 8rpx 24rpx rgba(192, 57, 43, 0.35);
+}
+.aed-emergency-left { display: flex; align-items: center; gap: 12rpx; min-width: 0; }
+.aed-emergency-icon { font-size: 32rpx; flex-shrink: 0; }
+.aed-emergency-text {
+  font-size: 24rpx;
+  color: #FFFFFF;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: 0.5rpx;
+}
+
 /* 演习横幅 */
 .aed-drill-banner {
   display: flex;
@@ -269,13 +315,22 @@ function goHome() {
 .aed-home-btn {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6rpx;
-  padding: 8rpx 18rpx;
+  min-width: 88rpx;
+  min-height: 88rpx; /* P1-4：44px 热区 */
+  padding: 0 20rpx;
   border-radius: 20rpx;
   background: rgba(192, 57, 43, 0.12);
+  flex-shrink: 0;
+}
+.aed-home-btn-emergency {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.45);
 }
 .aed-home-icon { font-size: 22rpx; }
 .aed-home-label { font-size: 20rpx; color: var(--rescue-red); font-weight: 600; }
+.aed-home-btn-emergency .aed-home-label { color: #FFFFFF; }
 
 /* ============ 顶部探索状态 ============ */
 .aed-header {
@@ -388,6 +443,26 @@ function goHome() {
     linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
   background-size: 60rpx 60rpx;
 }
+/* 草图坐标警示（仅降级图显示）：置顶居中、不遮挡图钉点击 */
+.aed-sketch-notice {
+  position: absolute;
+  top: 16rpx;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  max-width: 90%;
+  padding: 8rpx 20rpx;
+  border-radius: 16rpx;
+  background: rgba(0, 0, 0, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #FFFFFF;
+  font-size: 20rpx;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
 
 /* 用户位置 */
 .aed-map-user-pin {
@@ -431,6 +506,14 @@ function goHome() {
   flex-direction: column;
   align-items: center;
   gap: 6rpx;
+}
+/* P1-4：视觉图钉 36px，热区外扩到 ≥44px（点击仍由父级 handler 统一处理） */
+.aed-map-pokestop::after {
+  content: '';
+  position: absolute;
+  inset: -22rpx;
+  z-index: 3;
+  border-radius: 50%;
 }
 .aed-pin-icon {
   width: 72rpx;
@@ -549,6 +632,7 @@ function goHome() {
   display: flex;
   align-items: center;
   gap: 16rpx;
+  min-height: 88rpx; /* P1-4：44px 热区 */
   padding: 20rpx 24rpx;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.06);
@@ -658,9 +742,9 @@ function goHome() {
   font-family: var(--mono);
   font-size: 20rpx;
   font-weight: 700;
-  &.available { background: rgba(52, 210, 119, 0.9); color: #fff; }
-  &.in_use { background: rgba(245, 158, 11, 0.9); color: #fff; }
-  &.maintenance { background: rgba(255, 107, 91, 0.9); color: #fff; }
+  &.available { background: rgba(52, 210, 119, 0.9); color: #1A1A1A; }
+  &.in_use { background: rgba(245, 158, 11, 0.9); color: #1A1A1A; }
+  &.maintenance { background: rgba(255, 107, 91, 0.9); color: #1A1A1A; }
 }
 .aed-preview-name {
   font-family: var(--serif);
@@ -690,6 +774,7 @@ function goHome() {
 }
 .aed-preview-btn {
   flex: 1;
+  min-height: 88rpx; /* P1-4：44px 热区 */
   padding: 24rpx;
   border-radius: 24rpx;
   font-size: 26rpx;
@@ -700,7 +785,8 @@ function goHome() {
   justify-content: center;
   gap: 8rpx;
   &.primary {
-    background: linear-gradient(135deg, #34D277, #1F8A5B);
+    /* P2-3：原 #34D277→#1F8A5B 上白字仅 1.98:1，加深底色后白字 ≥6.5:1 */
+    background: linear-gradient(135deg, var(--ds-success), #0F4D33);
     color: #fff;
   }
   &.secondary {

@@ -70,7 +70,15 @@
   .mission-pulse,
   .cta-pulse,
   .metronome-ring-active,
-  .launch-tap-circle {
+  .launch-tap-circle,
+  /* 2026-12-02 评审 P2-2：补齐局部漏网的装饰动画。
+     注意：**不要**关闭节拍器的数字递增 / 语音 / 振动 —— 那是安全功能。 */
+  .decision-tag-dot,
+  .sos-pulse,
+  .sos-pulse-2,
+  .aed-pin-ring,
+  .aed-pin-ring-2,
+  .mission-dot {
     animation: none !important;
   }
 }

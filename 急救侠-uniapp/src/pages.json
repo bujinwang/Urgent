@@ -38,7 +38,9 @@
     {
       "path": "pages/aed/index",
       "style": {
-        "navigationBarTitleText": "附近 AED"
+        "navigationBarTitleText": "附近 AED",
+        "navigationBarBackgroundColor": "#0D2818",
+        "navigationBarTextStyle": "white"
       }
     },
     {
@@ -70,7 +72,9 @@
     {
       "path": "pages/gov/dashboard",
       "style": {
-        "navigationBarTitleText": "政府数据监管看板"
+        "navigationBarTitleText": "政府数据监管看板",
+        "navigationBarBackgroundColor": "#0B1220",
+        "navigationBarTextStyle": "white"
       }
     },
     {

@@ -1,55 +1,54 @@
 <template>
   <view>
-    <view style="text-align:center;padding:60rpx 0 20rpx"><text style="font-size:80rpx;display:block">❤️</text><text style="font-size:44rpx;font-weight:900;display:block;margin-top:8rpx">急救侠</text></view>
+    <view style="text-align:center;padding:60rpx 0 20rpx"><text style="font-size:80rpx;display:block">❤️</text><text style="font-size:44rpx;font-weight:900;display:block;margin-top:8rpx">{{ $t('auth.login.appName') }}</text></view>
     <view style="margin:0 40rpx;background:#fff;border-radius:24rpx;padding:30rpx">
       <view style="display:flex;margin-bottom:24rpx">
-        <text :style="tabStyle('login')" @click="curTab='login'">登录</text>
-        <text :style="tabStyle('register')" @click="curTab='register'">注册</text>
+        <text :style="tabStyle('login')" @click="curTab='login'">{{ $t('auth.login.tabLogin') }}</text>
+        <text :style="tabStyle('register')" @click="curTab='register'">{{ $t('auth.login.tabRegister') }}</text>
       </view>
-      <input style="width:100%;height:44px;border:1px solid #ddd;border-radius:8px;padding:0 12px;font-size:16px;margin-bottom:12px;box-sizing:border-box" :value="phone" @input="onPhoneInput" placeholder="手机号" type="tel" />
-      <input v-if="curTab==='register'" style="width:100%;height:44px;border:1px solid #ddd;border-radius:8px;padding:0 12px;font-size:16px;margin-bottom:12px;box-sizing:border-box" :value="name" @input="name=uniInputValue($event)" placeholder="姓名（选填）" />
-      <view v-if="curTab==='register'" style="margin-bottom:12px;font-size:12px;color:#8E8E8E">选择兴趣方向（可多选）</view>
+      <input style="width:100%;height:44px;border:1px solid #ddd;border-radius:8px;padding:0 12px;font-size:16px;margin-bottom:12px;box-sizing:border-box" :value="phone" @input="onPhoneInput" :placeholder="$t('auth.login.phone')" type="tel" />
+      <input v-if="curTab==='register'" style="width:100%;height:44px;border:1px solid #ddd;border-radius:8px;padding:0 12px;font-size:16px;margin-bottom:12px;box-sizing:border-box" :value="name" @input="name=uniInputValue($event)" :placeholder="$t('auth.login.nameOptional')" />
+      <view v-if="curTab==='register'" style="margin-bottom:12px;font-size:12px;color:var(--ds-text-muted)">{{ $t('auth.login.interestsHint') }}</view>
       <view v-if="curTab==='register'" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
         <text v-for="opt in interestOpts" :key="opt.key" :style="interestStyle(opt.key)" @click="toggle(opt.key)">{{opt.label}}</text>
       </view>
       <view v-if="curTab==='register'" style="display:flex;align-items:center;gap:8px;margin-bottom:12px;padding:10px 14px;background:#EBF5FB;border-radius:12px" @click="isBlueSky=!isBlueSky">
         <text style="font-size:20px">{{isBlueSky?'🔷':'◻️'}}</text>
-        <text style="font-size:13px;color:#2C5282;font-weight:600">我是蓝天救援队队员</text>
+        <text style="font-size:13px;color:#2C5282;font-weight:600">{{ $t('auth.login.blueSky') }}</text>
       </view>
       <view v-if="curTab==='register' && isBlueSky" style="display:flex;align-items:center;gap:8px;margin-bottom:12px;padding:10px 14px;background:#FFF5F5;border-radius:12px" @click="toggleLeader">
         <text style="font-size:20px">{{isBlueSkyLeader?'👑':'◻️'}}</text>
-        <text style="font-size:13px;color:#991B1B;font-weight:600">我是队长</text>
+        <text style="font-size:13px;color:#991B1B;font-weight:600">{{ $t('auth.login.leader') }}</text>
       </view>
-      <input style="width:100%;height:44px;border:1px solid #ddd;border-radius:8px;padding:0 12px;font-size:16px;margin-bottom:12px;box-sizing:border-box" :value="pwd" @input="pwd=uniInputValue($event)" placeholder="密码" type="password" />
-      <view style="padding:14px;background:#C0392B;color:#fff;text-align:center;border-radius:24px;font-size:18px;font-weight:700;margin-top:8px" @click="submit">{{curTab==='login'?'登录':'注册并登录'}}</view>
-      <text v-if="curTab==='login'" style="display:block;margin-top:12px;text-align:center;color:#8E8E8E;font-size:13px" @click="forgotPwd">忘记密码？</text>
-      <text style="display:block;margin-top:12px;text-align:center;color:#C0392B;font-size:14px;font-weight:600;padding:14px;border:1px dashed #C0392B;border-radius:12px" @click="demoLogin">🔑 Demo 体验登录</text>
+      <input style="width:100%;height:44px;border:1px solid #ddd;border-radius:8px;padding:0 12px;font-size:16px;margin-bottom:12px;box-sizing:border-box" :value="pwd" @input="pwd=uniInputValue($event)" :placeholder="$t('auth.login.password')" type="password" />
+      <view style="padding:14px;background:#C0392B;color:#fff;text-align:center;border-radius:24px;font-size:18px;font-weight:700;margin-top:8px" @click="submit">{{curTab==='login'?$t('auth.login.submitLogin'):$t('auth.login.submitRegister')}}</view>
+      <text v-if="curTab==='login'" style="display:block;margin-top:12px;text-align:center;color:var(--ds-text-muted);font-size:13px" @click="forgotPwd">{{ $t('auth.login.forgot') }}</text>
+      <text style="display:block;margin-top:12px;text-align:center;color:#C0392B;font-size:14px;font-weight:600;padding:14px;border:1px dashed #C0392B;border-radius:12px" @click="demoLogin">{{ $t('auth.login.demo') }}</text>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
 import { uniInputValue } from '@/types/uni-events'
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { phoneRegister, phoneLogin } from '@/api/auth'
 import { request } from '@/api/index'
 
+const { t } = useI18n()
 const curTab = ref<'login'|'register'>('login')
 const phone = ref(''), name = ref(''), pwd = ref('')
 const isBlueSky = ref(false), isBlueSkyLeader = ref(false)
 const selected: string[] = ['medical']
 
-const interestOpts = [
-  { key:'medical', label:'🩺 CPR/急救' },
-  { key:'pet', label:'🐱 流浪猫狗' },
-  { key:'wildlife', label:'🦅 野生动物' },
-  { key:'disaster', label:'🚨 规模救援' },
-  { key:'trail', label:'🥾 徒步' },
-]
+const interestKeys = ['medical', 'pet', 'wildlife', 'disaster', 'trail'] as const
+const interestOpts = computed(() =>
+  interestKeys.map(key => ({ key, label: t('auth.login.interest.' + key) }))
+)
 
 function tabStyle(tab: string) {
   const active = curTab.value === tab
-  return `flex:1;text-align:center;padding:12rpx;font-size:28rpx;border-bottom:3px solid ${active?'#C0392B':'transparent'};color:${active?'#C0392B':'#8E8E8E'}`
+  return `flex:1;text-align:center;padding:12rpx;font-size:28rpx;border-bottom:3px solid ${active?'#C0392B':'transparent'};color:${active?'#C0392B':'var(--ds-text-muted)'}`
 }
 
 function interestStyle(key: string) {
@@ -73,14 +72,14 @@ function toggle(k: string) {
 function toggleLeader() {
   isBlueSkyLeader.value = !isBlueSkyLeader.value
   if (isBlueSkyLeader.value) {
-    uni.showToast({ title: '队长身份需管理端授予，注册后默认为队员', icon: 'none' })
+    uni.showToast({ title: t('auth.login.toasts.leaderNeedsGrant'), icon: 'none' })
   }
 }
 
 async function submit() {
   const p = phone.value; const w = pwd.value
-  if (!p || p.length < 11) { uni.showToast({ title:'请输入11位手机号', icon:'none' }); return }
-  if (!w) { uni.showToast({ title:'请输入密码', icon:'none' }); return }
+  if (!p || p.length < 11) { uni.showToast({ title: t('auth.login.toasts.phoneInvalid'), icon:'none' }); return }
+  if (!w) { uni.showToast({ title: t('auth.login.toasts.passwordEmpty'), icon:'none' }); return }
   try {
     const interests = selected.length ? selected.join(',') : 'medical'
     const aff = isBlueSky.value ? '蓝天救援队' : undefined
@@ -89,10 +88,10 @@ async function submit() {
       ? await phoneRegister(p, w, name.value, interests, aff)
       : await phoneLogin(p, w)
     uni.setStorageSync('jwt_token', result.token)
-    uni.showToast({ title: curTab.value === 'register' ? '注册成功' : '登录成功', icon: 'none' })
+    uni.showToast({ title: curTab.value === 'register' ? t('auth.login.toasts.registerSuccess') : t('auth.login.toasts.loginSuccess'), icon: 'none' })
     setTimeout(() => { window.location.href = '/#/pages/home/index' }, 800)
   } catch (e: any) {
-    uni.showToast({ title: '操作失败，请用 Demo 登录', icon: 'none' })
+    uni.showToast({ title: t('auth.login.toasts.failed'), icon: 'none' })
   }
 }
 
@@ -105,23 +104,28 @@ async function submit() {
  */
 async function forgotPwd() {
   const p = phone.value
-  if (!p || p.length < 11) { uni.showToast({ title:'请先输入手机号', icon:'none' }); return }
+  if (!p || p.length < 11) { uni.showToast({ title: t('auth.login.toasts.phoneInvalid'), icon:'none' }); return }
 
   const token = (uni.getStorageSync('jwt_token') || '') as string
   const isJwt = token.split('.').length === 3 // demo/历史令牌不是合法 JWT，会被后端 401 拒绝
   if (!isJwt) {
-    uni.showToast({ title:'为账号安全，重置密码需先登录（或用微信登录）', icon:'none' })
+    uni.showToast({ title: t('auth.login.toasts.forgotNeedLogin'), icon:'none' })
     return
   }
 
-  const { value: np } = await uni.showModal({ title:'重置密码', content:`为 ${p} 设置新密码？`, editable:true, placeholderText:'新密码（至少2位）' }) as any
+  const { value: np } = await uni.showModal({
+    title: t('auth.login.toasts.resetTitle'),
+    content: t('auth.login.toasts.resetPrompt', { phone: p }),
+    editable: true,
+    placeholderText: t('auth.login.toasts.resetPlaceholder'),
+  }) as any
   if (!np) return
   try {
     await request({ url:'/auth/reset-password', method:'POST', data:{ phone:p, newPassword:np } })
     pwd.value = np
-    uni.showToast({ title:'密码已重置，请登录', icon:'success' })
+    uni.showToast({ title: t('auth.login.toasts.resetSuccess'), icon:'success' })
   } catch (e: any) {
-    uni.showToast({ title: '重置失败：仅可重置本人密码', icon: 'none' })
+    uni.showToast({ title: t('auth.login.toasts.resetFailed'), icon: 'none' })
   }
 }
 
@@ -129,7 +133,7 @@ function demoLogin() {
   // 仅用于纯 UI 演示（离线预览）。该令牌**不是**合法 JWT，绝不可发往
   // authMiddleware 受保护端点（如 P2-7 AED 联动接口）；真实流程请走手机号登录拿真 JWT。
   uni.setStorageSync('jwt_token', 'demo_token_demo')
-  uni.showToast({ title: 'Demo 登录成功', icon: 'none' })
+  uni.showToast({ title: t('auth.login.toasts.demoSuccess'), icon: 'none' })
   setTimeout(() => { window.location.href = '/#/pages/home/index' }, 500)
 }
 </script>

@@ -57,24 +57,47 @@ export default {
       compact: 'Drill · 120 will not be called',
     },
 
+    /** Real/drill mode badge (P0-2: persistent on every step card; text + shape + color). */
+    modeBadge: {
+      real: 'LIVE EMERGENCY',
+      drill: 'DRILL',
+    },
+
+    /** Step timer number (P1-3: seconds next to the progress bar). `{n}` interpolated. */
+    timer: {
+      seconds: '{n}s',
+    },
+
+    /** Flow finish screen (P0-3: explicit end after 120 takes over). */
+    finish: {
+      takeover: '120 has taken over',
+      title: '120 paramedics have taken over',
+      sub: 'Keep compressing until they take over',
+      end: 'End guidance',
+      support: 'Your help is recorded · protected under Civil Code, Art. 184',
+      drillTitle: 'Drill complete',
+    },
+
     decision: {
       tag: { drill: 'DRILL · Learn the CPR flow', real: 'EMERGENCY · The golden 4 minutes' },
       main: 'Someone has collapsed and is unresponsive?',
       sub: 'Breathe. You are not alone in this.',
       start: { drill: 'Start CPR drill', real: 'Start CPR Now' },
-      startSub: { drill: 'Full walkthrough · Simulated AED team dispatch', real: 'Auto-calls 120 + dispatches the AED team' },
-      autoLabel: { drill: 'Drill mode · The system will simulate:', real: 'Within 5 seconds of tapping, the system will:' },
+      // P0-4: the old copy promised auto-calling 120 / auto-dispatch; the app only guides
+      // and the user must dial 120 themselves. Keep the copy verifiable.
+      startSub: { drill: 'Full walkthrough · Simulated AED team dispatch', real: 'Step-by-step guidance · call 120 yourself' },
+      autoLabel: { drill: 'Drill mode · These actions are simulated only:', real: 'Right after starting:' },
       other: 'Other emergencies',
       legalSave: '🛡 Good Samaritan protection',
       legalLaw: 'Civil Code, Art. 184',
     },
 
     auto: {
-      call120: 'Call 120',
+      call120: 'Dial 120',
       call120Drill: 'Simulate calling 120',
-      volunteers: 'Call volunteers',
+      volunteers: 'Ask nearby volunteers',
       volunteersDrill: 'Simulate calling volunteers',
-      aed: 'Dispatch AED',
+      aed: 'Get a nearby AED',
       aedDrill: 'Simulate AED dispatch',
     },
 
@@ -144,6 +167,7 @@ export default {
       },
       keyNum: 'Compression tips',
       keyText: 'Stack your palms · lower half of the sternum · press 5–6cm',
+      keyTextShort: 'Lower sternum · press 5–6cm',
       keyDetail: 'Keep your arms <strong style="color:#FF8B5B;">straight</strong> and use your upper body weight.',
       callHelper: 'Get help',
       aedReady: 'AED connected',
@@ -305,6 +329,8 @@ export default {
   /** `pages/aed/index.vue` — the standalone AED explorer map page (distinct from the inline `rescue.aed` phase). */
   aed: {
     drillBanner: 'Drill mode · Explore AEDs and pick one up anytime',
+    emergencyBanner: 'LIVE emergency · Return to compressions after retrieving the AED',
+    sketchNotice: 'Indicative position, not exact coordinates',
     home: 'Home',
     explorerTier: 'Explorer',
     tier: { gold: 'Gold', silver: 'Silver', bronze: 'Bronze', diamond: 'Diamond' },
@@ -405,6 +431,41 @@ export default {
         withdrawOk: 'Data sharing withdrawn',
         withdrawFailed: 'Withdrawal failed',
       },
+    },
+
+    /**
+     * `pages/aed/custodian-alert.vue` — custodian authorization page.
+     * `hint` is a safety promise ("does NOT remotely change the device"); do not weaken it.
+     */
+    custodianAlert: {
+      title: 'AED Request',
+      loading: 'Loading…',
+      requester: 'Requester',
+      requesterFallback: 'Responder',
+      device: 'Device',
+      status: 'Status',
+      remaining: 'Remaining',
+      deny: 'Decline',
+      authorize: 'Authorize',
+      hint: '"Authorize" means you know and agree that the requester may take this AED for on-site contact. It does not remotely change the device state.',
+      inboxTitle: 'My pending requests',
+      inboxEmpty: 'No pending requests',
+      loadFailed: 'Failed to load, or you have no access to this request',
+      timeout: 'Timed out',
+      resultAcknowledged: 'Authorized — the requester may take the AED',
+      resultRejected: 'You declined this request. The requester should take the AED on site and log it.',
+      resultExpired: 'Timed out. The requester should take the AED on site and log it.',
+      statusAcknowledged: 'Authorized',
+      statusRejected: 'Declined',
+      statusExpired: 'Timed out',
+      statusSent: 'Notified',
+      statusUnreachable: 'Awaiting confirmation',
+      statusPending: 'Pending',
+      toastAuthorized: 'Authorized',
+      toastDenied: 'Declined',
+      toastAlreadyResponded: 'This request was already confirmed by someone else',
+      toastForbidden: 'You cannot act on this request',
+      toastFailed: 'Action failed',
     },
   },
 
@@ -569,5 +630,77 @@ export default {
     verifyInputLabel: 'Certificate number',
     printHint: 'Please print from a browser',
     loadFailed: 'Failed to load service certificates',
+  },
+
+  auth: {
+    login: {
+      appName: 'Jiujiaxia',
+      tabLogin: 'Log in',
+      tabRegister: 'Sign up',
+      phone: 'Phone number',
+      nameOptional: 'Name (optional)',
+      interestsHint: 'Choose your interests (multiple allowed)',
+      blueSky: 'I am a Blue Sky Rescue member',
+      leader: 'I am a team leader',
+      password: 'Password',
+      submitLogin: 'Log in',
+      submitRegister: 'Sign up and log in',
+      forgot: 'Forgot password?',
+      demo: '🔑 Demo login',
+      toasts: {
+        phoneInvalid: 'Enter an 11-digit phone number',
+        passwordEmpty: 'Enter your password',
+        loginSuccess: 'Logged in',
+        registerSuccess: 'Registered',
+        failed: 'Action failed — please use Demo login',
+        leaderNeedsGrant: 'Team-leader status is granted by admins; you start as a member',
+        forgotNeedLogin: 'For account security, log in first to reset your password',
+        resetTitle: 'Reset password',
+        resetPrompt: 'Set a new password for {phone}?',
+        resetPlaceholder: 'New password (min. 2 characters)',
+        resetSuccess: 'Password reset — please log in',
+        resetFailed: 'Reset failed: you can only reset your own password',
+        demoSuccess: 'Demo login successful',
+      },
+      interest: {
+        medical: '🩺 CPR / First aid',
+        pet: '🐱 Stray cats & dogs',
+        wildlife: '🦅 Wildlife',
+        disaster: '🚨 Mass rescue',
+        trail: '🥾 Hiking',
+      },
+    },
+  },
+
+  pushSettings: {
+    title: 'Notifications',
+    desc: 'Manage which push notifications you receive',
+    tip: 'Tap a switch and WeChat will ask for subscription permission — choose "Allow" to receive notifications.',
+    footer: 'Notifications are sent via WeChat subscription messages. You can disable any type in WeChat at any time.',
+    on: 'On',
+    off: 'Off',
+    toastOn: 'Subscribed',
+    toastOff: 'Notification disabled',
+    toastFailed: 'Action failed',
+    requesting: 'Requesting permission...',
+  },
+
+  onboarding: {
+    skip: 'Skip',
+    next: 'Next',
+    start: 'Get started',
+    slides: {
+      sos: { title: 'One-tap SOS', desc: 'In an emergency, send an SOS signal with one tap. Nearby first-aid volunteers are notified immediately and come to help.' },
+      aed: { title: 'AED navigation', desc: 'See nearby AED locations, status and availability in real time. Retrieve one quickly and seize the golden minutes.' },
+      learn: { title: 'First-aid learning', desc: 'CPR, AED guidance, bleeding control… learn first-aid skills anytime, anywhere and become a life guardian.' },
+      push: { title: 'Push notifications', desc: 'With notifications on, you will be alerted first about new rescue tasks, drills or AED maintenance reminders.' },
+    },
+  },
+
+  missionBanner: {
+    tag: 'MISSION · Emergency task',
+    title: 'CPR collaboration task {distance}m away',
+    detail: 'Forming a team of {volunteers} · you handle AED prep',
+    cta: 'View now',
   },
 }
