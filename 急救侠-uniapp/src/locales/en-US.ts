@@ -525,6 +525,10 @@ export default {
     video: 'Videos',
     animals: 'Animal records',
     wildlife: 'Animal rescue',
+    mobilize: 'Rescue mobilization',
+    community: 'Community',
+    records: 'Rescue records',
+    volunteer: 'Leaderboard',
   },
 
   /** `pages/cert/index.vue` — the "Mine" tab (see zh-CN for the language-switch / freeze notes). */
@@ -676,6 +680,85 @@ export default {
   },
 
   /** `pages/media-alert/index.vue` — see zh-CN for the safety-copy note. */
+  /** `pages/volunteer/index.vue` — see zh-CN. */
+  volunteer: {
+    rankLabel: '{tier} · Rank #{rank}',
+    scoreLabel: 'Total points',
+    miniJoined: 'Rescues joined',
+    miniFoundAed: 'AEDs found',
+    miniCheckedIn: 'Check-ins',
+    medals: { bronze: 'B', silver: 'S', gold: 'G', diamond: 'D' },
+    tabPoints: 'Points',
+    tabRescue: 'Rescues',
+    aedSection: 'My AED exploration',
+    checkIns: '{n} check-ins',
+    undiscovered: 'Not found',
+    tier: { gold: 'Gold', silver: 'Silver', bronze: 'Bronze', diamond: 'Diamond' },
+  },
+
+  /** `pages/records/index.vue` — see zh-CN. */
+  records: {
+    title: 'Rescue records',
+    count: '{n} total',
+    statJoined: 'Rescues joined',
+    statSuccess: 'Successful',
+    statAed: 'AED used',
+    roleCount: '{n}',
+    aedUsed: '⚡ AED used',
+    aedNotUsed: '🫁 No AED',
+    squadTitle: 'Rescue squad ({n})',
+    timelineTitle: 'Timeline',
+    empty: 'No rescue records yet',
+    emptySub: 'Records will appear here after your first emergency rescue',
+    role: { cpr: 'Compressor', aed: 'AED', assist: 'Support' },
+  },
+
+  /** `pages/community/index.vue` — see zh-CN. */
+  community: {
+    title: 'Community',
+    tab: { nearby: 'Nearby', groups: 'Groups', msgs: 'Messages' },
+    emptyNearby: 'Enable location to find nearby first-aid volunteers',
+    emptyGroups: 'No groups yet',
+    emptyMsgs: 'No messages yet',
+    tier: { gold: 'Gold', silver: 'Silver', bronze: 'Bronze', diamond: 'Diamond' },
+    rescueCount: '{n} rescues',
+    members: '{n} members',
+    groupContent: '{desc}\n{count} members',
+    join: 'Join',
+    close: 'Close',
+    contactTitle: 'Contact {name}',
+    contactPlaceholder: 'Enter a message',
+    toastSent: 'Sent',
+    toastJoined: 'Joined',
+    threadTitle: 'Chat with {name}',
+    threadContent: 'Latest: {msg}',
+    reply: 'Reply',
+    replyPlaceholder: 'Enter a reply',
+  },
+
+  /** `pages/rescue/mobilize.vue` — see zh-CN. */
+  mobilize: {
+    title: 'Rescue mobilization',
+    responded: '{a}/{b} responded',
+    leader: 'Initiator: {name}',
+    join: '🤝 Join',
+    approve: '✅ Approve',
+    empty: 'No mobilizations yet',
+    createTitle: 'Start mobilization',
+    titleLabel: 'Title',
+    descLabel: 'Description',
+    addressLabel: 'Location',
+    typeLabel: 'Type',
+    neededLabel: 'Volunteers needed',
+    type: { rescue: 'Rescue', training: 'Training', assist: 'Assist' },
+    cancel: 'Cancel',
+    submit: 'Start',
+    status: { pending: 'Pending approval', active: 'In progress', completed: 'Completed' },
+    toastResponded: 'Responded',
+    toastApproved: 'Approved',
+    toastCreated: 'Started',
+  },
+
   /** `pages/wildlife/index.vue` — see zh-CN for the legal-text / no-fake-hotline notes. */
   wildlife: {
     title: '🐾 Animal rescue',

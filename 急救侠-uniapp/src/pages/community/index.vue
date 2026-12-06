@@ -1,20 +1,20 @@
 <template>
   <view class="page-community">
-    <view class="comm-header"><text class="comm-title">社区</text></view>
+    <view class="comm-header"><text class="comm-title">{{ $t('community.title') }}</text></view>
 
     <!-- Tabs -->
     <view class="comm-tabs">
-      <view class="comm-tab" :class="{active:tab==='nearby'}" @click="tab='nearby'">附近的人</view>
-      <view class="comm-tab" :class="{active:tab==='groups'}" @click="tab='groups';loadGroups()">群组</view>
-      <view class="comm-tab" :class="{active:tab==='msgs'}" @click="tab='msgs';loadMessages()">消息</view>
+      <view class="comm-tab" :class="{active:tab==='nearby'}" @click="tab='nearby'">{{ $t('community.tab.nearby') }}</view>
+      <view class="comm-tab" :class="{active:tab==='groups'}" @click="tab='groups';loadGroups()">{{ $t('community.tab.groups') }}</view>
+      <view class="comm-tab" :class="{active:tab==='msgs'}" @click="tab='msgs';loadMessages()">{{ $t('community.tab.msgs') }}</view>
     </view>
 
     <!-- Nearby Volunteers -->
     <view v-if="tab==='nearby'" class="comm-list">
-      <view v-if="nearby.length===0" class="comm-empty">开启位置后可发现附近的急救志愿者</view>
+      <view v-if="nearby.length===0" class="comm-empty">{{ $t('community.emptyNearby') }}</view>
       <view v-for="v in nearby" :key="v.userId" class="comm-item" @click="contactUser(v)">
         <view class="comm-avatar" :style="{background:tierGradient(v.tier)}">{{v.userName[0]}}</view>
-        <view class="comm-body"><text class="comm-name">{{v.userName}}</text><text class="comm-sub">{{tierLabel(v.tier)}} · {{v.rescueCount}}次救援</text></view>
+        <view class="comm-body"><text class="comm-name">{{v.userName}}</text><text class="comm-sub">{{ tierLabel(v.tier) }} · {{ $t('community.rescueCount', { n: v.rescueCount }) }}</text></view>
         <text class="comm-action">💬</text>
       </view>
     </view>
@@ -23,10 +23,10 @@
     <view v-if="tab==='groups'" class="comm-list">
       <view v-for="g in groups" :key="g.id" class="comm-item" @click="openGroup(g)">
         <view class="comm-avatar" style="background:linear-gradient(135deg,#4A90E2,#2563EB)">👥</view>
-        <view class="comm-body"><text class="comm-name">{{g.name}}</text><text class="comm-sub">{{g.description}} · {{g.memberCount}}人</text></view>
+        <view class="comm-body"><text class="comm-name">{{g.name}}</text><text class="comm-sub">{{ g.description }} · {{ $t('community.members', { n: g.memberCount }) }}</text></view>
         <text class="comm-action">→</text>
       </view>
-      <view v-if="groups.length===0" class="comm-empty">暂无群组</view>
+      <view v-if="groups.length===0" class="comm-empty">{{ $t('community.emptyGroups') }}</view>
     </view>
 
     <!-- Messages -->
@@ -36,7 +36,7 @@
         <view class="comm-body"><text class="comm-name">{{m.peerName}}</text><text class="comm-sub">{{m.lastContent}}</text></view>
         <view v-if="m.unread" class="comm-badge">{{m.unread}}</view>
       </view>
-      <view v-if="messageThreads.length===0" class="comm-empty">暂无消息</view>
+      <view v-if="messageThreads.length===0" class="comm-empty">{{ $t('community.emptyMsgs') }}</view>
     </view>
   </view>
 </template>
@@ -44,9 +44,13 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useUserStore } from '@/stores/user'
+import { useI18n } from 'vue-i18n'
+import { useLocalizedNavTitle } from '@/utils/nav-title-locale'
 import { request, requestFull } from '@/api'
 import { notifyIfFailed } from '@/utils/action-feedback'
 
+const { t } = useI18n()
+useLocalizedNavTitle('nav.community')
 const userStore = useUserStore()
 const tab = ref<'nearby'|'groups'|'msgs'>('nearby')
 const nearby = ref<any[]>([])
@@ -105,16 +109,16 @@ async function sendMessage(toUserId: string, content: string): Promise<void> {
     data:{ fromUserName:userStore.profile.name, toUserId, content },
   })
   if (notifyIfFailed(res)) return
-  uni.showToast({title:'已发送',icon:'none'})
+  uni.showToast({title:t('community.toastSent'),icon:'none'})
 }
 
 function contactUser(v: any) {
-  uni.showModal({ title: `联系 ${v.userName}`, editable: true, placeholderText: '输入消息', success: (res) => {
+  uni.showModal({ title: t('community.contactTitle', { name: v.userName }), editable: true, placeholderText: t('community.contactPlaceholder'), success: (res) => {
     if (res.confirm && res.content) void sendMessage(v.userId, res.content)
   }})
 }
 function openGroup(g: any) {
-  uni.showModal({ title: g.name, content: `${g.description}\n${g.memberCount} 名成员`, confirmText: '加入', cancelText: '关闭', success: (res) => {
+  uni.showModal({ title: g.name, content: t('community.groupContent', { desc: g.description, count: g.memberCount }), confirmText: t('community.join'), cancelText: t('community.close'), success: (res) => {
     if (res.confirm) void joinGroup(g)
   }})
 }
@@ -132,15 +136,15 @@ async function joinGroup(g: any): Promise<void> {
     data:{ userName:userStore.profile.name },
   })
   if (notifyIfFailed(res)) return
-  uni.showToast({title:'已加入',icon:'none'})
+  uni.showToast({title:t('community.toastJoined'),icon:'none'})
 }
 function openChat(thread: any) {
-  uni.showModal({ title: `与 ${thread.peerName} 的对话`, content: `最近消息: ${thread.lastContent}`, confirmText: '回复', cancelText: '关闭', editable: true, placeholderText: '输入回复', success: (res) => {
+  uni.showModal({ title: t('community.threadTitle', { name: thread.peerName }), content: t('community.threadContent', { msg: thread.lastContent }), confirmText: t('community.reply'), cancelText: t('community.close'), editable: true, placeholderText: t('community.replyPlaceholder'), success: (res) => {
     if (res.confirm && res.content) void sendMessage(thread.peerId, res.content)
   }})
 }
 
-function tierLabel(t: string) { return {gold:'金牌',silver:'银牌',bronze:'铜牌',diamond:'钻石'}[t]||t }
+function tierLabel(v: string) { const key = `community.tier.${v}`; const label = t(key); return label === key ? v : label }
 function tierGradient(t: string) { return {gold:'linear-gradient(135deg,#D4A017,#8B6914)',silver:'linear-gradient(135deg,#8BA3B5,#5A6B78)',bronze:'linear-gradient(135deg,#B87333,#8B5220)',diamond:'linear-gradient(135deg,#4A90E2,#2563EB)'}[t]||'' }
 
 onMounted(loadNearby)

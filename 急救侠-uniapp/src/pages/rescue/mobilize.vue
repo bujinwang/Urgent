@@ -1,6 +1,6 @@
 <template>
   <view class="page-mob">
-    <view class="mob-header"><text class="mob-title">救援动员</text></view>
+    <view class="mob-header"><text class="mob-title">{{ $t('mobilize.title') }}</text></view>
     <view class="mob-list">
       <view v-for="m in mobilizations" :key="m.id" class="mob-card">
         <view class="mob-card-top">
@@ -13,60 +13,64 @@
         </view>
         <view class="mob-card-meta">
           <text>{{ m.address }}</text>
-          <text>{{ m.volunteersResponded }}/{{ m.volunteersNeeded }} 人已响应</text>
-          <text>发起人: {{ m.leaderName }}</text>
+          <text>{{ $t('mobilize.responded', { a: m.volunteersResponded, b: m.volunteersNeeded }) }}</text>
+          <text>{{ $t('mobilize.leader', { name: m.leaderName }) }}</text>
         </view>
         <view class="mob-card-actions" v-if="m.status==='active'">
-          <view class="mob-btn" @click="respond(m)">🤝 我要参与</view>
+          <view class="mob-btn" @click="respond(m)">{{ $t('mobilize.join') }}</view>
         </view>
         <view class="mob-card-actions" v-if="m.status==='pending' && userStore.profile.id === 'user_001'">
-          <view class="mob-btn approve" @click="approve(m)">✅ 批准</view>
+          <view class="mob-btn approve" @click="approve(m)">{{ $t('mobilize.approve') }}</view>
         </view>
       </view>
-      <view v-if="mobilizations.length===0" class="mob-empty">暂无救援动员</view>
+      <view v-if="mobilizations.length===0" class="mob-empty">{{ $t('mobilize.empty') }}</view>
     </view>
     <view class="mob-fab" @click="showCreate=true" v-if="userStore.profile.id==='user_001'">📢</view>
 
     <div v-if="showCreate" class="modal-overlay" @click.self="showCreate=false">
-    <div class="modal"><h3>发起动员</h3>
-      <label>标题</label><input v-model="form.title">
-      <label>描述</label><textarea v-model="form.description"></textarea>
-      <label>地点</label><input v-model="form.address">
-      <label>类型</label>
+    <div class="modal"><h3>{{ $t('mobilize.createTitle') }}</h3>
+      <label>{{ $t('mobilize.titleLabel') }}</label><input v-model="form.title">
+      <label>{{ $t('mobilize.descLabel') }}</label><textarea v-model="form.description"></textarea>
+      <label>{{ $t('mobilize.addressLabel') }}</label><input v-model="form.address">
+      <label>{{ $t('mobilize.typeLabel') }}</label>
       <!-- #ifdef MP-WEIXIN -->
       <picker mode="selector" class="modal-select" :range="mobTypeLabels" :value="mobTypeIndex" @change="onMobTypeChange">
         <view class="modal-picker-value">{{ mobTypeLabel }}</view>
       </picker>
       <!-- #endif -->
       <!-- #ifndef MP-WEIXIN -->
-      <select v-model="form.type"><option value="rescue">救援</option><option value="training">训练</option><option value="assist">协助</option></select>
+      <select v-model="form.type"><option value="rescue">{{ $t('mobilize.type.rescue') }}</option><option value="training">{{ $t('mobilize.type.training') }}</option><option value="assist">{{ $t('mobilize.type.assist') }}</option></select>
       <!-- #endif -->
-      <label>需要人数</label><input type="number" v-model="form.volunteersNeeded">
-      <div class="modal-actions"><button class="btn btn-g" @click="showCreate=false">取消</button><button class="btn btn-p" @click="createMob">发起</button></div></div></div>
+      <label>{{ $t('mobilize.neededLabel') }}</label><input type="number" v-model="form.volunteersNeeded">
+      <div class="modal-actions"><button class="btn btn-g" @click="showCreate=false">{{ $t('mobilize.cancel') }}</button><button class="btn btn-p" @click="createMob">{{ $t('mobilize.submit') }}</button></div></div></div>
   </view>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useUserStore } from '@/stores/user'
+import { useI18n } from 'vue-i18n'
+import { useLocalizedNavTitle } from '@/utils/nav-title-locale'
 import { request, requestFull } from '@/api'
 import { notifyIfFailed } from '@/utils/action-feedback'
 
+const { t } = useI18n()
+useLocalizedNavTitle('nav.mobilize')
 const userStore = useUserStore()
 const mobilizations = ref<any[]>([])
 const showCreate = ref(false)
-const form = ref({ title:'', description:'', address:'深圳湾公园', type:'rescue', volunteersNeeded:5 })
+const form = ref({ title:'', description:'', address:'', type:'rescue', volunteersNeeded:5 })
 
 // Single-column picker state for the mini-program branch; H5 keeps the select + v-model above.
 // Raw values are the backend contract; labels are only what the picker displays.
 const mobTypeValues = ['rescue', 'training', 'assist'] as const
 type MobType = typeof mobTypeValues[number]
-const mobTypeLabels = ['救援', '训练', '协助'] as const
+const mobTypeLabels = computed(() => [t('mobilize.type.rescue'), t('mobilize.type.training'), t('mobilize.type.assist')])
 const mobTypeIndex = computed(() => {
   const i = mobTypeValues.indexOf(form.value.type as MobType)
   return i >= 0 ? i : 0
 })
-const mobTypeLabel = computed(() => mobTypeLabels[mobTypeIndex.value] || form.value.type)
+const mobTypeLabel = computed(() => mobTypeLabels.value[mobTypeIndex.value] || form.value.type)
 function onMobTypeChange(e: { detail: { value: number | string } }): void {
   const raw = Math.trunc(Number(e.detail.value))
   const idx = Number.isFinite(raw) ? Math.min(Math.max(raw, 0), mobTypeValues.length - 1) : 0
@@ -95,13 +99,13 @@ async function respond(m: any) {
   // `userId` 已由服务端从 token 派生，不再从 body 取（留着会被误导以为生效）
   const res = await requestFull({ url:`/rescue/mobilizations/${m.id}/respond`, method:'POST', data:{ userName:userStore.profile.name } })
   if (notifyIfFailed(res)) return
-  uni.showToast({title:'已响应',icon:'none'});load()
+  uni.showToast({title:t('mobilize.toastResponded'),icon:'none'});load()
 }
 async function approve(m: any) {
   // 审批现限平台管理员/机构管理员；`approvedBy` 也由服务端取调用者身份
   const res = await requestFull({ url:`/rescue/mobilizations/${m.id}/approve`, method:'PUT' })
   if (notifyIfFailed(res)) return
-  uni.showToast({title:'已批准',icon:'none'});load()
+  uni.showToast({title:t('mobilize.toastApproved'),icon:'none'});load()
 }
 async function createMob() {
   const f = form.value
@@ -109,10 +113,10 @@ async function createMob() {
   const res = await requestFull({ url:'/rescue/mobilize', method:'POST', data:{ ...f, leaderName:userStore.profile.name, lat:22.517, lng:113.947 } })
   // ★ 失败时**不**关闭弹窗（否则用户以为已发起）；提示已由 notifyIfFailed 弹出
   if (notifyIfFailed(res)) return
-  showCreate.value=false;uni.showToast({title:'已发起',icon:'none'});load()
+  showCreate.value=false;uni.showToast({title:t('mobilize.toastCreated'),icon:'none'});load()
 }
 function statusColor(s: string) { return {pending:'#F59E0B',active:'#34D277',completed:'#8E8E8E'}[s]||'#6B7280' }
-function statusLabel(s: string) { return {pending:'待审批',active:'进行中',completed:'已完成'}[s]||s }
+function statusLabel(s: string) { const map: Record<string,string> = {pending:'mobilize.status.pending',active:'mobilize.status.active',completed:'mobilize.status.completed'}; const key = map[s]; return key ? t(key) : s }
 onMounted(load)
 </script>
 

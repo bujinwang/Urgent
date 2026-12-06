@@ -684,6 +684,10 @@ export default {
     video: '视频号',
     animals: '动物档案',
     wildlife: '动物救援',
+    mobilize: '救援动员',
+    community: '社区',
+    records: '救援记录',
+    volunteer: '排行榜',
   },
 
   /**
@@ -872,6 +876,85 @@ export default {
    * 与页首「演习模式 · 不会真实发送给 120」自相矛盾，且会让人误以为 120 已收到。
    * 现统一为「仅上传至平台，不会发送给 120」并显式提示拨打 120。
    */
+  /** `pages/volunteer/index.vue` —— 排行榜 / 勋章 / 我的 AED 探索。 */
+  volunteer: {
+    rankLabel: '{tier} · 排名 #{rank}',
+    scoreLabel: '累计积分',
+    miniJoined: '参与救援',
+    miniFoundAed: '发现 AED',
+    miniCheckedIn: '已打卡',
+    medals: { bronze: '铜', silver: '银', gold: '金', diamond: '钻' },
+    tabPoints: '积分排行',
+    tabRescue: '救援次数',
+    aedSection: '我的 AED 探索',
+    checkIns: '{n} 次打卡',
+    undiscovered: '未发现',
+    tier: { gold: '金牌', silver: '银牌', bronze: '铜牌', diamond: '钻石' },
+  },
+
+  /** `pages/records/index.vue` —— 救援记录（页面自身文案；记录内容为后端数据）。 */
+  records: {
+    title: '救援记录',
+    count: '{n} 次',
+    statJoined: '参与救援',
+    statSuccess: '救援成功',
+    statAed: '使用 AED',
+    roleCount: '{n}次',
+    aedUsed: '⚡ 使用 AED',
+    aedNotUsed: '🫁 无 AED',
+    squadTitle: '救援小队 ({n}人)',
+    timelineTitle: '事件时间线',
+    empty: '暂无救援记录',
+    emptySub: '完成一次紧急救援后，记录将显示在这里',
+    role: { cpr: '按压手', aed: 'AED手', assist: '辅助' },
+  },
+
+  /** `pages/community/index.vue` —— 社区：附近的人 / 群组 / 私信。 */
+  community: {
+    title: '社区',
+    tab: { nearby: '附近的人', groups: '群组', msgs: '消息' },
+    emptyNearby: '开启位置后可发现附近的急救志愿者',
+    emptyGroups: '暂无群组',
+    emptyMsgs: '暂无消息',
+    tier: { gold: '金牌', silver: '银牌', bronze: '铜牌', diamond: '钻石' },
+    rescueCount: '{n}次救援',
+    members: '{n}人',
+    groupContent: '{desc}\n{count} 名成员',
+    join: '加入',
+    close: '关闭',
+    contactTitle: '联系 {name}',
+    contactPlaceholder: '输入消息',
+    toastSent: '已发送',
+    toastJoined: '已加入',
+    threadTitle: '与 {name} 的对话',
+    threadContent: '最近消息: {msg}',
+    reply: '回复',
+    replyPlaceholder: '输入回复',
+  },
+
+  /** `pages/rescue/mobilize.vue` —— 救援动员列表 / 发起 / 响应 / 审批。 */
+  mobilize: {
+    title: '救援动员',
+    responded: '{a}/{b} 人已响应',
+    leader: '发起人: {name}',
+    join: '🤝 我要参与',
+    approve: '✅ 批准',
+    empty: '暂无救援动员',
+    createTitle: '发起动员',
+    titleLabel: '标题',
+    descLabel: '描述',
+    addressLabel: '地点',
+    typeLabel: '类型',
+    neededLabel: '需要人数',
+    type: { rescue: '救援', training: '训练', assist: '协助' },
+    cancel: '取消',
+    submit: '发起',
+    status: { pending: '待审批', active: '进行中', completed: '已完成' },
+    toastResponded: '已响应',
+    toastApproved: '已批准',
+    toastCreated: '已发起',
+  },
+
   /** `pages/wildlife/index.vue` —— 动物救援上报 / 保护机构提醒 / 救援任务。 */
   wildlife: {
     title: '🐾 动物救援',

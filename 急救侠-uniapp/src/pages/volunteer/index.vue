@@ -2,36 +2,36 @@
   <view class="page-volunteer">
     <!-- 头部 -->
     <view class="volunteer-header">
-      <text class="volunteer-rank-label">{{ user.tierLabel }} 急救侠 · 排名 #{{ rank }}</text>
+      <text class="volunteer-rank-label">{{ $t('volunteer.rankLabel', { tier: tierText(user.profile.tier), rank }) }}</text>
       <text class="volunteer-score">{{ user.profile.points.toLocaleString() }}</text>
-      <text class="volunteer-score-label">累计积分</text>
+      <text class="volunteer-score-label">{{ $t('volunteer.scoreLabel') }}</text>
       <view class="volunteer-mini-stats">
         <view class="vmini-item">
           <text class="vmini-num">{{ user.profile.rescueCount }}</text>
-          <text class="vmini-lbl">参与救援</text>
+          <text class="vmini-lbl">{{ $t('volunteer.miniJoined') }}</text>
         </view>
         <view class="vmini-item">
           <text class="vmini-num">{{ aedStore.discoveredCount }}</text>
-          <text class="vmini-lbl">发现 AED</text>
+          <text class="vmini-lbl">{{ $t('volunteer.miniFoundAed') }}</text>
         </view>
         <view class="vmini-item">
           <text class="vmini-num">{{ aedStore.verifiedCount }}</text>
-          <text class="vmini-lbl">已打卡</text>
+          <text class="vmini-lbl">{{ $t('volunteer.miniCheckedIn') }}</text>
         </view>
       </view>
       <!-- 勋章 -->
       <view class="medals-row">
-        <view class="medal medal-bronze" :class="{ locked: !hasTier('bronze') }">铜</view>
-        <view class="medal medal-silver" :class="{ locked: !hasTier('silver') }">银</view>
-        <view class="medal medal-gold" :class="{ locked: !hasTier('gold') }">金</view>
-        <view class="medal medal-diamond" :class="{ locked: !hasTier('diamond') }">钻</view>
+        <view class="medal medal-bronze" :class="{ locked: !hasTier('bronze') }">{{ $t('volunteer.medals.bronze') }}</view>
+        <view class="medal medal-silver" :class="{ locked: !hasTier('silver') }">{{ $t('volunteer.medals.silver') }}</view>
+        <view class="medal medal-gold" :class="{ locked: !hasTier('gold') }">{{ $t('volunteer.medals.gold') }}</view>
+        <view class="medal medal-diamond" :class="{ locked: !hasTier('diamond') }">{{ $t('volunteer.medals.diamond') }}</view>
       </view>
     </view>
 
     <!-- Tab -->
     <view class="lb-tabs">
-      <view class="lb-tab" :class="{ active: volStore.currentTab === 'points' }" @click="volStore.setTab('points')">积分排行</view>
-      <view class="lb-tab" :class="{ active: volStore.currentTab === 'rescue' }" @click="volStore.setTab('rescue')">救援次数</view>
+      <view class="lb-tab" :class="{ active: volStore.currentTab === 'points' }" @click="volStore.setTab('points')">{{ $t('volunteer.tabPoints') }}</view>
+      <view class="lb-tab" :class="{ active: volStore.currentTab === 'rescue' }" @click="volStore.setTab('rescue')">{{ $t('volunteer.tabRescue') }}</view>
     </view>
 
     <!-- 排行榜 -->
@@ -49,7 +49,7 @@
 
     <!-- 我的 AED 探索 -->
     <view class="lb-section">
-      <text class="lb-section-title">我的 AED 探索</text>
+      <text class="lb-section-title">{{ $t('volunteer.aedSection') }}</text>
       <view class="aed-explore-list">
         <view v-for="aed in aedStore.aeds" :key="aed.id" class="aed-explore-item" @click="openAed(aed.id)">
           <view class="aed-explore-status" :class="{ verified: aed.verified, discovered: aed.discovered }">
@@ -57,9 +57,9 @@
           </view>
           <view class="aed-explore-info">
             <text class="aed-explore-name">{{ aed.name }}</text>
-            <text class="aed-explore-stat">{{ aed.checkIns.length }} 次打卡</text>
+            <text class="aed-explore-stat">{{ $t('volunteer.checkIns', { n: aed.checkIns.length }) }}</text>
           </view>
-          <text class="aed-explore-pts">{{ aed.verified ? '+30' : aed.discovered ? '+10' : '未发现' }}</text>
+          <text class="aed-explore-pts">{{ aed.verified ? '+30' : aed.discovered ? '+10' : $t('volunteer.undiscovered') }}</text>
         </view>
       </view>
     </view>
@@ -68,13 +68,20 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useLocalizedNavTitle } from '@/utils/nav-title-locale'
 import { useUserStore } from '@/stores/user'
 import { useAedStore } from '@/stores/aed'
 import { useVolunteerStore } from '@/stores/volunteer'
 
+const { t } = useI18n()
+useLocalizedNavTitle('nav.volunteer')
 const user = useUserStore()
 const aedStore = useAedStore()
 const volStore = useVolunteerStore()
+
+const TIER_KEYS: Record<string,string> = { gold:'volunteer.tier.gold', silver:'volunteer.tier.silver', bronze:'volunteer.tier.bronze', diamond:'volunteer.tier.diamond' }
+function tierText(tier: string): string { const key = TIER_KEYS[tier]; return key ? t(key) : tier }
 
 const rank = computed(() => volStore.myRank)
 

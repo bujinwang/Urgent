@@ -3,23 +3,23 @@
     <!-- 顶栏 -->
     <view class="records-topbar">
       <view class="records-back" @click="goBack">‹</view>
-      <text class="records-title">救援记录</text>
-      <text class="records-count">{{ store.totalRescues }} 次</text>
+      <text class="records-title">{{ $t('records.title') }}</text>
+      <text class="records-count">{{ $t('records.count', { n: store.totalRescues }) }}</text>
     </view>
 
     <!-- 统计卡片 -->
     <view class="records-stats">
       <view class="records-stat">
         <text class="records-stat-num">{{ store.totalRescues }}</text>
-        <text class="records-stat-label">参与救援</text>
+        <text class="records-stat-label">{{ $t('records.statJoined') }}</text>
       </view>
       <view class="records-stat">
         <text class="records-stat-num">{{ store.successCount }}</text>
-        <text class="records-stat-label">救援成功</text>
+        <text class="records-stat-label">{{ $t('records.statSuccess') }}</text>
       </view>
       <view class="records-stat">
         <text class="records-stat-num">{{ store.aedUsageCount }}</text>
-        <text class="records-stat-label">使用 AED</text>
+        <text class="records-stat-label">{{ $t('records.statAed') }}</text>
       </view>
     </view>
 
@@ -32,7 +32,7 @@
         :class="role"
       >
         <text class="records-role-chip-label">{{ roleLabel(role) }}</text>
-        <text class="records-role-chip-count">{{ count }}次</text>
+        <text class="records-role-chip-count">{{ $t('records.roleCount', { n: count }) }}</text>
       </view>
     </view>
 
@@ -72,13 +72,13 @@
           <!-- 地址 & AED -->
           <view class="records-detail-meta">
             <text>📍 {{ record.address }}</text>
-            <text v-if="record.aedUsed">⚡ 使用 AED</text>
-            <text v-else>🫁 无 AED</text>
+            <text v-if="record.aedUsed">{{ $t('records.aedUsed') }}</text>
+            <text v-else>{{ $t('records.aedNotUsed') }}</text>
           </view>
 
           <!-- 小队 -->
           <view class="records-detail-section">
-            <text class="records-detail-section-title">救援小队 ({{ record.squad.length }}人)</text>
+            <text class="records-detail-section-title">{{ $t('records.squadTitle', { n: record.squad.length }) }}</text>
             <view class="records-detail-squad">
               <view v-for="m in record.squad" :key="m.name" class="records-squad-member">
                 <view class="records-squad-avatar" :style="{ background: m.color }">{{ m.avatar }}</view>
@@ -92,7 +92,7 @@
 
           <!-- 时间线 -->
           <view class="records-detail-section">
-            <text class="records-detail-section-title">事件时间线</text>
+            <text class="records-detail-section-title">{{ $t('records.timelineTitle') }}</text>
             <view class="records-detail-timeline">
               <view v-for="(item, i) in record.timeline" :key="i" class="records-timeline-item">
                 <view class="records-timeline-dot" :class="{ last: i === record.timeline.length - 1 }" />
@@ -111,16 +111,20 @@
     <!-- 空状态 -->
     <view v-if="store.records.length === 0" class="records-empty">
       <text class="records-empty-icon">📋</text>
-      <text class="records-empty-text">暂无救援记录</text>
-      <text class="records-empty-sub">完成一次紧急救援后，记录将显示在这里</text>
+      <text class="records-empty-text">{{ $t('records.empty') }}</text>
+      <text class="records-empty-sub">{{ $t('records.emptySub') }}</text>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useLocalizedNavTitle } from '@/utils/nav-title-locale'
 import { useRecordsStore } from '@/stores/records'
 
+const { t } = useI18n()
+useLocalizedNavTitle('nav.records')
 const store = useRecordsStore()
 const expandedId = ref<string | null>(null)
 
@@ -134,11 +138,12 @@ function outcomeEmoji(outcome: string): string {
 
 function roleLabel(role: string): string {
   const map: Record<string, string> = {
-    cpr: '按压手',
-    aed: 'AED手',
-    assist: '辅助',
+    cpr: 'records.role.cpr',
+    aed: 'records.role.aed',
+    assist: 'records.role.assist',
   }
-  return map[role] || role
+  const key = map[role]
+  return key ? t(key) : role
 }
 
 function goBack() {
