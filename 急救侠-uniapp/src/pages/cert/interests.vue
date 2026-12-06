@@ -1,25 +1,31 @@
 <template>
   <view>
-    <view class="header"><text class="h1">选择兴趣方向</text><text class="h2">首页会展示对应功能模块</text></view>
+    <view class="header"><text class="h1">{{ $t('interests.title') }}</text><text class="h2">{{ $t('interests.sub') }}</text></view>
     <view class="grid">
       <view v-for="o in options" :key="o.key" class="card" :class="{sel:selected.includes(o.key)}" @click="toggle(o.key)">
         <text class="i">{{o.icon}}</text><text class="l">{{o.label}}</text>
         <text v-if="selected.includes(o.key)" class="c">✓</text>
       </view>
     </view>
-    <view class="btns"><view class="btn" @click="save">保存</view></view>
+    <view class="btns"><view class="btn" @click="save">{{ $t('interests.save') }}</view></view>
   </view>
 </template>
 <script setup lang="ts">
-import { ref,onMounted } from 'vue';import { useUserStore } from '@/stores/user';import { put } from '@/api/index'
+import { ref,computed,onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useLocalizedNavTitle } from '@/utils/nav-title-locale';import { useUserStore } from '@/stores/user';import { put } from '@/api/index'
+const { t } = useI18n()
+useLocalizedNavTitle('nav.interests')
 const s=useUserStore()
-const options=[{key:'medical',icon:'🩺',label:'CPR/急救'},{key:'pet',icon:'🐱',label:'流浪猫狗'},{key:'wildlife',icon:'🦅',label:'野生动物'},{key:'disaster',icon:'🚨',label:'规模救援'},{key:'trail',icon:'🥾',label:'徒步'}]
+const OPTION_KEYS: Record<string,string> = { medical:'interests.options.medical', pet:'interests.options.pet', wildlife:'interests.options.wildlife', disaster:'interests.options.disaster', trail:'interests.options.trail' }
+const OPTION_ICONS: Record<string,string> = { medical:'🩺', pet:'🐱', wildlife:'🦅', disaster:'🚨', trail:'🥾' }
+const options = computed(() => Object.keys(OPTION_KEYS).map(key => ({ key, icon: OPTION_ICONS[key], label: t(OPTION_KEYS[key]) })))
 const selected=ref<string[]>(['medical'])
 onMounted(()=>{const t=(s.profile as any).volunteer_type||'medical';selected.value=t.split(',').filter(Boolean)})
 function toggle(k:string){const i=selected.value.indexOf(k);if(i>=0)selected.value.splice(i,1);else selected.value.push(k)}
 // ★ 安全收敛：`/user/interests` 现要求登录，身份由服务端从令牌派生 ⇒ **不再发送 `userId`**
 // （该字段此前可被伪造，用于改他人兴趣）。
-async function save(){const vt=selected.value.join(',')||'medical';await put('/user/interests',{volunteerType:vt});(s.profile as any).volunteer_type=vt;uni.showToast({title:'已保存',icon:'success'});setTimeout(()=>uni.navigateBack(),600)}
+async function save(){const vt=selected.value.join(',')||'medical';await put('/user/interests',{volunteerType:vt});(s.profile as any).volunteer_type=vt;uni.showToast({title:t('interests.saved'),icon:'success'});setTimeout(()=>uni.navigateBack(),600)}
 </script>
 <style scoped>
 .header{padding:40rpx 32rpx 24rpx;background:var(--rescue-red)}.h1{font-size:40rpx;font-weight:900;color:#fff;display:block}.h2{font-size:24rpx;color:rgba(255,255,255,.7);margin-top:8rpx;display:block}

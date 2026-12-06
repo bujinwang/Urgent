@@ -15,7 +15,7 @@
         <text class="case-result-text"><strong>{{ current.resultTitle }}</strong>{{ current.resultText }}</text>
       </view>
       <view class="case-section">
-        <text class="case-section-title">事件经过</text>
+        <text class="case-section-title">{{ $t('caseDetail.story') }}</text>
         <view class="case-timeline">
           <view v-for="(item, i) in current.timeline" :key="i" class="case-timeline-item">
             <view class="case-timeline-dot" :style="i === current.timeline.length - 1 ? { background: 'var(--green)' } : {}" />
@@ -25,7 +25,7 @@
         </view>
       </view>
       <view class="case-section">
-        <text class="case-section-title">参与志愿者</text>
+        <text class="case-section-title">{{ $t('caseDetail.volunteers') }}</text>
         <view class="case-heroes">
           <view v-for="h in current.heroes" :key="h.id" class="case-hero">
             <view class="case-hero-avatar" :style="{ background: h.color }">{{ h.avatar }}</view>
@@ -40,8 +40,10 @@
 
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
+import { useLocalizedNavTitle } from '@/utils/nav-title-locale'
 import { useCaseStore } from '@/stores/cases'
 
+useLocalizedNavTitle('nav.caseDetail')
 const store = useCaseStore()
 
 const current = computed(() => store.selected)

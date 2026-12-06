@@ -37,7 +37,7 @@ const pagesJson = JSON.parse(
   }>
 }
 
-/** 已本地化且**有原生标题栏**的页面 —— 这是 P1b 的完整范围（20 页）。 */
+/** 已本地化且**有原生标题栏**的页面 —— 这是 P1b 的完整范围（27 页）。 */
 const NAV_PAGES = [
   { pagePath: 'pages/aed/index', titleKey: 'nav.aedIndex', file: 'src/pages/aed/index.vue' },
   { pagePath: 'pages/drill/index', titleKey: 'nav.drill', file: 'src/pages/drill/index.vue' },
@@ -59,6 +59,13 @@ const NAV_PAGES = [
   { pagePath: 'pages/trail/index', titleKey: 'nav.trail', file: 'src/pages/trail/index.vue' },
   { pagePath: 'pages/gov/login', titleKey: 'nav.govLogin', file: 'src/pages/gov/login.vue' },
   { pagePath: 'pages/gov/dashboard', titleKey: 'nav.govDashboard', file: 'src/pages/gov/dashboard.vue' },
+  { pagePath: 'pages/auth/change-pwd', titleKey: 'nav.changePwd', file: 'src/pages/auth/change-pwd.vue' },
+  { pagePath: 'pages/learn/index', titleKey: 'nav.learn', file: 'src/pages/learn/index.vue' },
+  { pagePath: 'pages/rescue/task-detail', titleKey: 'nav.taskDetail', file: 'src/pages/rescue/task-detail.vue' },
+  { pagePath: 'pages/aed/manage', titleKey: 'nav.aedManage', file: 'src/pages/aed/manage.vue' },
+  { pagePath: 'pages/cert/interests', titleKey: 'nav.interests', file: 'src/pages/cert/interests.vue' },
+  { pagePath: 'pages/atlas/index', titleKey: 'nav.atlas', file: 'src/pages/atlas/index.vue' },
+  { pagePath: 'pages/case-detail/index', titleKey: 'nav.caseDetail', file: 'src/pages/case-detail/index.vue' },
 ] as const
 
 /** `src/xxx/yyy.vue` → `xxx/yyy`（与 `pages.json` 的 `path` 同形）。 */

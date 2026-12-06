@@ -1,23 +1,27 @@
 <template>
   <view class="pg">
-    <view class="hd"><text class="t">修改密码</text></view>
+    <view class="hd"><text class="t">{{ $t('changePwd.title') }}</text></view>
     <view class="form">
-      <input class="in" :value="oldPwd" @input="oldPwd=uniInputValue($event)" placeholder="旧密码" type="password" />
-      <input class="in" :value="newPwd" @input="newPwd=uniInputValue($event)" placeholder="新密码" type="password" />
-      <input class="in" :value="newPwd2" @input="newPwd2=uniInputValue($event)" placeholder="确认新密码" type="password" />
-      <view class="btn" @click="submit">保存</view>
+      <input class="in" :value="oldPwd" @input="oldPwd=uniInputValue($event)" :placeholder="$t('changePwd.old')" type="password" />
+      <input class="in" :value="newPwd" @input="newPwd=uniInputValue($event)" :placeholder="$t('changePwd.new')" type="password" />
+      <input class="in" :value="newPwd2" @input="newPwd2=uniInputValue($event)" :placeholder="$t('changePwd.confirm')" type="password" />
+      <view class="btn" @click="submit">{{ $t('changePwd.save') }}</view>
     </view>
   </view>
 </template>
 <script setup lang="ts">
 import { uniInputValue } from '@/types/uni-events'
-import { ref } from 'vue';import { requestFull } from '@/api/index'
+import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useLocalizedNavTitle } from '@/utils/nav-title-locale';import { requestFull } from '@/api/index'
 import { useUserStore } from '@/stores/user'
+const { t } = useI18n()
+useLocalizedNavTitle('nav.changePwd')
 const oldPwd=ref(''),newPwd=ref(''),newPwd2=ref('')
 const userStore = useUserStore()
 async function submit(){
-  if(!oldPwd.value||!newPwd.value){uni.showToast({title:'请填写所有字段',icon:'none'});return}
-  if(newPwd.value!==newPwd2.value){uni.showToast({title:'两次新密码不一致',icon:'none'});return}
+  if(!oldPwd.value||!newPwd.value){uni.showToast({title:t('changePwd.toastAll'),icon:'none'});return}
+  if(newPwd.value!==newPwd2.value){uni.showToast({title:t('changePwd.toastMismatch'),icon:'none'});return}
   // 身份由后端从令牌（authMiddleware）解析；phone 仅作一致性校验，不再从 token 字符串截取
   let uid = userStore.profile.id || ''
   if(!uid.startsWith('u_')){
@@ -26,13 +30,13 @@ async function submit(){
     uid = userStore.profile.id || ''
   }
   const phone = uid.startsWith('u_') ? uid.slice(2) : ''
-  if(!phone){uni.showToast({title:'无法识别当前账号，请重新登录',icon:'none'});return}
+  if(!phone){uni.showToast({title:t('changePwd.toastNoAccount'),icon:'none'});return}
   const res = await requestFull({
     url:'/auth/change-password',method:'POST',
     data:{phone,oldPassword:oldPwd.value,newPassword:newPwd.value},
   })
-  if(res.code!==0){uni.showToast({title:res.message||'修改失败',icon:'none'});return}
-  uni.showToast({title:'密码已修改',icon:'success'});setTimeout(()=>uni.navigateBack(),600)
+  if(res.code!==0){uni.showToast({title:res.message||t('changePwd.toastFailed'),icon:'none'});return}
+  uni.showToast({title:t('changePwd.toastOk'),icon:'success'});setTimeout(()=>uni.navigateBack(),600)
 }
 </script>
 <style scoped>

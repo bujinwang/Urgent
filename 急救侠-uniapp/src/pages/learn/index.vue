@@ -2,24 +2,24 @@
   <view class="page-learn">
     <!-- Tab 切换 -->
     <view class="learn-tabs">
-      <view class="learn-tab" :class="{ active: learnStore.currentTab === 'knowledge' }" @click="learnStore.setTab('knowledge')">急救知识</view>
-      <view class="learn-tab" :class="{ active: learnStore.currentTab === 'training' }" @click="learnStore.setTab('training')">实操训练</view>
+      <view class="learn-tab" :class="{ active: learnStore.currentTab === 'knowledge' }" @click="learnStore.setTab('knowledge')">{{ $t('learn.tabKnowledge') }}</view>
+      <view class="learn-tab" :class="{ active: learnStore.currentTab === 'training' }" @click="learnStore.setTab('training')">{{ $t('learn.tabTraining') }}</view>
     </view>
 
     <!-- 知识模块 -->
     <view v-if="learnStore.currentTab === 'knowledge'">
       <view class="learn-banner">
-        <text class="learn-banner-tag">推荐课程</text>
-        <text class="learn-banner-title">{{ learnStore.featuredLesson?.title || '暂无推荐课程' }}</text>
-        <text class="learn-banner-meta">{{ learnStore.featuredLesson ? learnStore.featuredLesson.duration + ' · ' + learnStore.featuredLesson.students.toLocaleString() + ' 人已学' : '数据加载中…' }}</text>
-        <view class="learn-banner-btn" @click="learnStore.setTab('training')">开始训练 →</view>
+        <text class="learn-banner-tag">{{ $t('learn.bannerTag') }}</text>
+        <text class="learn-banner-title">{{ learnStore.featuredLesson?.title || $t('learn.noFeatured') }}</text>
+        <text class="learn-banner-meta">{{ learnStore.featuredLesson ? $t('learn.bannerMeta', { duration: learnStore.featuredLesson.duration, n: learnStore.featuredLesson.students.toLocaleString() }) : $t('learn.loading') }}</text>
+        <view class="learn-banner-btn" @click="learnStore.setTab('training')">{{ $t('learn.start') }}</view>
       </view>
       <view class="lesson-list">
         <view v-for="item in learnStore.lessons" :key="item.id" class="lesson-item">
           <view class="lesson-thumb">{{ item.thumb }}</view>
           <view class="lesson-info">
             <text class="lesson-title">{{ item.title }}</text>
-            <view class="lesson-meta"><text>{{ item.duration }}</text><text>{{ item.students }}人</text></view>
+            <view class="lesson-meta"><text>{{ item.duration }}</text><text>{{ $t('learn.students', { n: item.students }) }}</text></view>
           </view>
           <view class="lesson-progress" :class="{ todo: !item.done }">{{ item.done ? '✓' : '>' }}</view>
         </view>
@@ -32,8 +32,8 @@
       <view class="training-notice">
         <text class="training-notice-icon">⚠️</text>
         <view class="training-notice-body">
-          <text class="training-notice-title">演习模式</text>
-          <text class="training-notice-sub">以下训练仅为流程演习，不会真实拨打 120 或调度志愿者</text>
+          <text class="training-notice-title">{{ $t('learn.trainingTitle') }}</text>
+          <text class="training-notice-sub">{{ $t('learn.trainingSub') }}</text>
         </view>
       </view>
 
@@ -42,7 +42,7 @@
           <text class="train-card-icon">{{ item.icon }}</text>
           <text class="train-card-title">{{ item.title }}</text>
           <text class="train-card-desc">{{ item.desc }}</text>
-          <view class="train-card-tag">演习</view>
+          <view class="train-card-tag">{{ $t('learn.drill') }}</view>
         </view>
       </view>
     </view>
@@ -50,8 +50,12 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import { useLocalizedNavTitle } from '@/utils/nav-title-locale'
 import { useLearnStore } from '@/stores/learn'
 
+const { t } = useI18n()
+useLocalizedNavTitle('nav.learn')
 const learnStore = useLearnStore()
 
 function startTraining(id: string) {

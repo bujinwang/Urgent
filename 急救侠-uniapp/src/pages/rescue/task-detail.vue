@@ -1,17 +1,17 @@
 <template>
   <view class="pg">
     <view v-if="task" class="card">
-      <view class="ch"><view class="cpulse"/><text class="ctitle">{{task.title}}</text><text v-if="liveCount>0" class="live-indicator">🔴 {{liveCount}}人直播中</text></view>
+      <view class="ch"><view class="cpulse"/><text class="ctitle">{{task.title}}</text><text v-if="liveCount>0" class="live-indicator">🔴 {{ $t('taskDetail.live', { n: liveCount }) }}</text></view>
       <text class="cdesc">{{task.description}}</text>
       <view class="cdetails">
         <view class="cd"><text class="cdl">📍</text><text class="cdv">{{task.address}}</text></view>
         <view class="cd"><text class="cdl">📏</text><text class="cdv">{{task.distance}}m · {{sceneLabel(task.sceneType)}}</text></view>
-        <view class="cd" v-if="task.patientAge"><text class="cdl">👤</text><text class="cdv">{{task.patientAge}}岁 {{task.patientGender}}</text></view>
+        <view class="cd" v-if="task.patientAge"><text class="cdl">👤</text><text class="cdv">{{ $t('taskDetail.age', { n: task.patientAge }) }} {{task.patientGender}}</text></view>
       </view>
-      <view class="cp"><view class="cpb"><view class="cpf" :style="{width:progressPct+'%'}"/></view><text class="cpt">{{task.volunteersResponded}}/{{task.volunteersNeeded}} 已响应 · {{task.volunteersEnRoute}} 在路上</text></view>
+      <view class="cp"><view class="cpb"><view class="cpf" :style="{width:progressPct+'%'}"/></view><text class="cpt">{{ $t('taskDetail.responded', { a: task.volunteersResponded, b: task.volunteersNeeded, c: task.volunteersEnRoute }) }}</text></view>
     </view>
 
-    <view class="stitle">📡 现场动态</view>
+    <view class="stitle">{{ $t('taskDetail.liveUpdates') }}</view>
     <!-- ★ 空态区分「真的没有更新」与「无权限查看」：403 是**正常的权限状态**，
          不能显示成"暂无现场更新"（那等于告诉用户"现场什么都没发生"）。 -->
     <view v-if="mediaList.length===0" class="empty">{{mediaEmptyText}}</view>
@@ -30,10 +30,10 @@
     </view>
 
     <view class="pub">
-      <input class="pi" :value="msg" @input="msg=uniInputValue($event)" placeholder="输入现场更新..."/>
-      <text class="pb" @click="send">发送</text>
+      <input class="pi" :value="msg" @input="msg=uniInputValue($event)" :placeholder="$t('taskDetail.inputPlaceholder')"/>
+      <text class="pb" @click="send">{{ $t('taskDetail.send') }}</text>
       <text class="pc" @click="takePhoto">📸</text>
-      <text :class="isLive?'pl live-on':'pl'" @click="toggleLive">{{isLive?'⏹ 结束':'🔴 直播'}}</text>
+      <text :class="isLive?'pl live-on':'pl'" @click="toggleLive">{{ isLive ? $t('taskDetail.endLive') : $t('taskDetail.startLive') }}</text>
     </view>
   </view>
 </template>
@@ -42,15 +42,18 @@ import { uniInputValue } from '@/types/uni-events'
 import { ref,onMounted,computed } from 'vue';import { useUserStore } from '@/stores/user';import { useTaskStore } from '@/stores/task';import { requestFull } from '@/api/index'
 import { onLoad } from '@dcloudio/uni-app'
 import { useI18n } from 'vue-i18n'
+import { useLocalizedNavTitle } from '@/utils/nav-title-locale'
 import { notifyIfFailed, isForbidden, showToast } from '@/utils/action-feedback'
 const { t } = useI18n()
+useLocalizedNavTitle('nav.taskDetail')
 const s=useUserStore(),ts=useTaskStore()
 const taskId=ref(''),task=ref<any>(null),mediaList=ref<any[]>([]),msg=ref(''),isLive=ref(false),liveCount=ref(0),liveId=ref('')
 /** `GET media` 返回 403（**非该任务参与者**）⇒ 空态改显示权限说明，而不是"暂无现场更新"。 */
 const mediaForbidden=ref(false)
-const mediaEmptyText=computed(()=>mediaForbidden.value?t('permission.taskParticipant.readMedia'):'暂无现场更新')
+const mediaEmptyText=computed(()=>mediaForbidden.value?t('permission.taskParticipant.readMedia'):t('taskDetail.empty'))
 const progressPct=computed(()=>{if(!task.value||task.value.volunteersNeeded===0)return 0;return Math.min(100,Math.round((task.value.volunteersResponded/task.value.volunteersNeeded)*100))})
-function sceneLabel(s:string){return {outdoor:'户外',office:'办公',road:'道路'}[s]||s}
+const SCENE_KEYS:Record<string,string>={outdoor:'taskDetail.scene.outdoor',office:'taskDetail.scene.office',road:'taskDetail.scene.road'}
+function sceneLabel(s:string){const key=SCENE_KEYS[s];return key?t(key):s}
 function typeLabel(t:string){return {text:'💬',photo:'📸',video:'🎬',status:'📊'}[t]||t}
 
 /**

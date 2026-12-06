@@ -1,17 +1,17 @@
 <template>
   <view class="page-aed-mgr">
-    <view v-if="mgrStore.loading" class="mgr-loading">加载中...</view>
+    <view v-if="mgrStore.loading" class="mgr-loading">{{ $t('aedManage.loading') }}</view>
     <template v-else>
       <!-- Header -->
       <view class="mgr-header">
-        <text class="mgr-title">我的 AED</text>
-        <text class="mgr-sub">管理 {{ mgrStore.myAeds.length }} 台设备</text>
+        <text class="mgr-title">{{ $t('aedManage.title') }}</text>
+        <text class="mgr-sub">{{ $t('aedManage.sub', { n: mgrStore.myAeds.length }) }}</text>
       </view>
 
       <!-- Alerts -->
       <view v-if="mgrStore.aedsNeedingAttention.length" class="mgr-alert">
         <text class="mgr-alert-icon">⚠️</text>
-        <text class="mgr-alert-text">{{ mgrStore.aedsNeedingAttention.length }} 台设备需要关注</text>
+        <text class="mgr-alert-text">{{ $t('aedManage.attention', { n: mgrStore.aedsNeedingAttention.length }) }}</text>
       </view>
 
       <!-- AED List -->
@@ -23,18 +23,18 @@
               <text class="mgr-card-name">{{ aed.name }}</text>
               <text class="mgr-card-addr">{{ aed.address }}</text>
             </view>
-            <text class="mgr-card-status">{{ mgrStore.statusLabel(aed.status) }}</text>
+            <text class="mgr-card-status">{{ statusText(aed.status) }}</text>
           </view>
           <view class="mgr-card-meta">
-            <text>电池到期 {{ aed.batteryExpiry || '-' }}</text>
-            <text>电极到期 {{ aed.electrodeExpiry || '-' }}</text>
-            <text v-if="aed.activePickups > 0" style="color:#4A90E2;font-weight:600">{{ aed.activePickups }} 人取用中</text>
+            <text>{{ $t('aedManage.battery', { date: aed.batteryExpiry || '-' }) }}</text>
+            <text>{{ $t('aedManage.electrode', { date: aed.electrodeExpiry || '-' }) }}</text>
+            <text v-if="aed.activePickups > 0" style="color:#4A90E2;font-weight:600">{{ $t('aedManage.pickingUp', { n: aed.activePickups }) }}</text>
           </view>
         </view>
       </view>
 
       <view v-if="mgrStore.myAeds.length === 0" class="mgr-empty">
-        <text>你还没有管理的 AED 设备</text>
+        <text>{{ $t('aedManage.empty') }}</text>
       </view>
     </template>
   </view>
@@ -42,14 +42,21 @@
 
 <script setup lang="ts">
 import { onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useLocalizedNavTitle } from '@/utils/nav-title-locale'
 import { useAedMgrStore } from '@/stores/aed-mgr'
 
+const { t } = useI18n()
+useLocalizedNavTitle('nav.aedManage')
 const mgrStore = useAedMgrStore()
 
 onMounted(() => {
   // 身份由令牌决定（后端不再接受 ?userId=）
   mgrStore.loadMyAeds()
 })
+
+const STATUS_KEYS: Record<string,string> = { available:'aedManage.status.available', in_use:'aedManage.status.in_use', maintenance:'aedManage.status.maintenance' }
+function statusText(status: string): string { const key = STATUS_KEYS[status]; return key ? t(key) : status }
 
 function openDetail(aed: any) {
   uni.navigateTo({ url: `/pages/aed/detail?id=${aed.id}` })

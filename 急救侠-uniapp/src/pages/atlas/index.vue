@@ -16,8 +16,8 @@
     <view class="atlas-patrol" @click="atlasStore.goAedPatrol()">
       <text class="atlas-patrol-icon">🔍</text>
       <view class="atlas-patrol-body">
-        <text class="atlas-patrol-title">AED 设备巡检</text>
-        <text class="atlas-patrol-sub">每月 15 日是 AED 巡检日 · 前往打卡验证</text>
+        <text class="atlas-patrol-title">{{ $t('atlas.patrolTitle') }}</text>
+        <text class="atlas-patrol-sub">{{ $t('atlas.patrolSub') }}</text>
       </view>
       <text class="atlas-patrol-arrow">→</text>
     </view>
@@ -25,8 +25,11 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import { useLocalizedNavTitle } from '@/utils/nav-title-locale'
 import { useAtlasStore } from '@/stores/atlas'
 
+useLocalizedNavTitle('nav.atlas')
 const atlasStore = useAtlasStore()
 </script>
 
