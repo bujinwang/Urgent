@@ -1,6 +1,6 @@
 <template>
   <view class="gov-bars">
-    <view v-if="items.length === 0" class="gov-bars-empty">暂无数据</view>
+    <view v-if="items.length === 0" class="gov-bars-empty">{{ $t('govDash.noData') }}</view>
     <view v-for="it in items" :key="it.label" class="gov-bar-row">
       <text class="gov-bar-label">{{ it.label }}</text>
       <view class="gov-bar-track">

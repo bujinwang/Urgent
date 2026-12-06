@@ -1,14 +1,14 @@
 <template>
   <view class="page-gov-login">
     <view class="gov-login-card">
-      <text class="gov-login-title">政府数据监管看板</text>
-      <text class="gov-login-sub">仅授权政府账号可访问 · 数据仅至区级聚合</text>
+      <text class="gov-login-title">{{ $t('govLogin.title') }}</text>
+      <text class="gov-login-sub">{{ $t('govLogin.sub') }}</text>
 
-      <input v-model="username" class="gov-input" placeholder="用户名" placeholder-class="ph" />
-      <input v-model="password" class="gov-input" password placeholder="密码" placeholder-class="ph" />
+      <input v-model="username" class="gov-input" :placeholder="$t('govLogin.username')" placeholder-class="ph" />
+      <input v-model="password" class="gov-input" password :placeholder="$t('govLogin.password')" placeholder-class="ph" />
 
       <view class="gov-btn" :class="{ disabled: submitting }" @click="onLogin">
-        {{ submitting ? '登录中…' : '登 录' }}
+        {{ submitting ? $t('govLogin.submitting') : $t('govLogin.submit') }}
       </view>
 
       <text v-if="error" class="gov-error">{{ error }}</text>
@@ -18,8 +18,12 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useLocalizedNavTitle } from '@/utils/nav-title-locale'
 import { useGovStore } from '@/stores/gov'
 
+const { t } = useI18n()
+useLocalizedNavTitle('nav.govLogin')
 const store = useGovStore()
 const username = ref('')
 const password = ref('')
@@ -28,7 +32,7 @@ const submitting = ref(false)
 
 async function onLogin() {
   if (!username.value || !password.value) {
-    error.value = '请输入用户名与密码'
+    error.value = t('govLogin.missing')
     return
   }
   submitting.value = true
@@ -37,7 +41,7 @@ async function onLogin() {
     await store.login(username.value, password.value)
     uni.redirectTo({ url: '/pages/gov/dashboard' })
   } catch (e) {
-    error.value = e instanceof Error ? e.message : '登录失败'
+    error.value = e instanceof Error ? e.message : t('govLogin.failed')
   } finally {
     submitting.value = false
   }

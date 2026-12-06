@@ -2,7 +2,7 @@
   <view class="gov-stat">
     <text class="gov-stat-label">{{ label }}</text>
     <view class="gov-stat-value">
-      <text v-if="value === null" class="gov-stat-null">数据积累中</text>
+      <text v-if="value === null" class="gov-stat-null">{{ $t('govDash.dataPending') }}</text>
       <text v-else class="gov-stat-num">
         {{ formatted }}<text v-if="unit" class="gov-stat-unit">{{ unit }}</text>
       </text>

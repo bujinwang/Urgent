@@ -692,6 +692,8 @@ export default {
     coachDetail: '教练详情',
     newsIndex: '救援动态',
     orgDashboard: '机构管理',
+    govLogin: '政府登录',
+    govDashboard: '政府数据监管看板',
     certUpload: '登记证书',
     trail: '徒友社区',
   },
@@ -882,6 +884,62 @@ export default {
    * 与页首「演习模式 · 不会真实发送给 120」自相矛盾，且会让人误以为 120 已收到。
    * 现统一为「仅上传至平台，不会发送给 120」并显式提示拨打 120。
    */
+  /** `pages/gov/*` —— 政府数据监管看板（UI 英文；CSV/PDF 导出内容仍为中文，见实施记录）。 */
+  govDash: {
+    region: '区域：{label}',
+    days: '{n} 天',
+    exportCsv: '导出 CSV',
+    exportPdf: '导出 PDF',
+    loading: '加载中…',
+    stat: {
+      p95: '响应 P95', sla: 'SLA 达标率', noResponse: '责任人无响应率',
+      online: '在线志愿者', certified: '持证志愿者', aedTotal: 'AED 总数',
+    },
+    unit: { seconds: '秒', percent: '%', people: '人', devices: '台' },
+    trendTitle: '响应趋势（按日样本数）',
+    trendEmpty: '数据积累中：窗口内尚无责任人响应样本，P95 / SLA 暂不展示（不显示 0）',
+    aedTitle: 'AED 概览',
+    total: '总数',
+    available: '可用',
+    availability: '可用率',
+    pickups: '取用次数',
+    activePickups: '未归还',
+    perCapita: '每万人覆盖率',
+    perArea: '每平方公里覆盖率',
+    pendingPop: '待接入人口数据 ⚠️',
+    pendingArea: '待接入面积数据 ⚠️',
+    tasksTitle: '任务与救援',
+    tasksTotal: '任务总数',
+    tasksCompleted: '已完成',
+    completion: '完成率',
+    rescueRecords: '救援记录',
+    rescueCases: '救援案例',
+    peopleTitle: '人员与机构',
+    orgs: '机构数',
+    orgMembers: '机构成员',
+    districtTitle: '区域明细（区级聚合）',
+    col: { district: '区域', aed: 'AED', coverage: '覆盖', p95: 'P95', tasks: '任务', completion: '完成率' },
+    unassigned: '未分区',
+    allDistricts: '全部区域',
+    note: '覆盖率列为占位（人口/面积基线待接入，不显示 0）',
+    footer: '生成时间：{time} · 数据仅至区级聚合，不含任何个人信息',
+    toastNoData: '暂无数据可导出',
+    dataPending: '数据积累中',
+    noData: '暂无数据',
+  },
+
+  /** `pages/gov/login.vue` —— 政府账号登录。 */
+  govLogin: {
+    title: '政府数据监管看板',
+    sub: '仅授权政府账号可访问 · 数据仅至区级聚合',
+    username: '用户名',
+    password: '密码',
+    submit: '登 录',
+    submitting: '登录中…',
+    missing: '请输入用户名与密码',
+    failed: '登录失败',
+  },
+
   /** `pages/org/dashboard.vue` —— 机构管理看板。 */
   org: {
     loading: '加载中...',

@@ -3,7 +3,7 @@
     <!-- 筛选：区域 + 时间窗口 -->
     <view class="gov-toolbar">
       <picker :range="districtLabels" :value="districtIndex" @change="onDistrictChange">
-        <view class="gov-picker">区域：{{ districtLabel }}</view>
+        <view class="gov-picker">{{ $t('govDash.region', { label: districtLabel }) }}</view>
       </picker>
       <view class="gov-windows">
         <text
@@ -12,81 +12,81 @@
           class="gov-window"
           :class="{ active: store.windowDays === w }"
           @click="store.setWindow(w)"
-        >{{ w }}天</text>
+        >{{ $t('govDash.days', { n: w }) }}</text>
       </view>
     </view>
 
     <!-- 导出（纯前端：CSV 下载 / PDF 走浏览器打印「另存为 PDF」） -->
     <view class="gov-actions">
-      <view class="gov-export-btn gov-csv-btn" @click="onExportCsv">导出 CSV</view>
-      <view class="gov-export-btn gov-pdf-btn" @click="onExportPdf">导出 PDF</view>
+      <view class="gov-export-btn gov-csv-btn" @click="onExportCsv">{{ $t('govDash.exportCsv') }}</view>
+      <view class="gov-export-btn gov-pdf-btn" @click="onExportPdf">{{ $t('govDash.exportPdf') }}</view>
     </view>
 
-    <view v-if="store.loading" class="gov-hint">加载中…</view>
+    <view v-if="store.loading" class="gov-hint">{{ $t('govDash.loading') }}</view>
     <view v-else-if="store.error" class="gov-hint gov-hint-error">{{ store.error }}</view>
 
     <template v-else-if="d">
       <!-- 指标条（null → 数据积累中，不显示 0） -->
       <view class="gov-stats">
-        <GovStat label="响应 P95" :value="secs(d.responseTime.p95Ms)" unit="秒" />
-        <GovStat label="SLA 达标率" :value="pct(d.responseTime.slaRate)" unit="%" />
-        <GovStat label="责任人无响应率" :value="pct(d.responseTime.noResponseRate)" unit="%" />
-        <GovStat label="在线志愿者" :value="d.people.onlineVolunteers" unit="人" />
-        <GovStat label="持证志愿者" :value="d.people.certifiedVolunteers" unit="人" />
-        <GovStat label="AED 总数" :value="d.aed.total" unit="台" />
+        <GovStat :label="$t('govDash.stat.p95')" :value="secs(d.responseTime.p95Ms)" :unit="$t('govDash.unit.seconds')" />
+        <GovStat :label="$t('govDash.stat.sla')" :value="pct(d.responseTime.slaRate)" :unit="$t('govDash.unit.percent')" />
+        <GovStat :label="$t('govDash.stat.noResponse')" :value="pct(d.responseTime.noResponseRate)" :unit="$t('govDash.unit.percent')" />
+        <GovStat :label="$t('govDash.stat.online')" :value="d.people.onlineVolunteers" :unit="$t('govDash.unit.people')" />
+        <GovStat :label="$t('govDash.stat.certified')" :value="d.people.certifiedVolunteers" :unit="$t('govDash.unit.people')" />
+        <GovStat :label="$t('govDash.stat.aedTotal')" :value="d.aed.total" :unit="$t('govDash.unit.devices')" />
       </view>
 
       <!-- 响应趋势 -->
       <view class="gov-card">
-        <text class="gov-card-title">响应趋势（按日样本数）</text>
+        <text class="gov-card-title">{{ $t('govDash.trendTitle') }}</text>
         <GovBarChart :items="trendItems" />
         <text v-if="!d.responseTime.hasData" class="gov-note">
-          数据积累中：窗口内尚无责任人响应样本，P95 / SLA 暂不展示（不显示 0）
+          {{ $t('govDash.trendEmpty') }}
         </text>
       </view>
 
       <!-- AED 概览 + 覆盖率占位 -->
       <view class="gov-card">
-        <text class="gov-card-title">AED 概览</text>
-        <view class="gov-kv"><text>总数</text><text>{{ d.aed.total }}</text></view>
-        <view class="gov-kv"><text>可用</text><text>{{ d.aed.available }}</text></view>
-        <view class="gov-kv"><text>可用率</text><text>{{ rateText(d.aed.availabilityRate) }}</text></view>
-        <view class="gov-kv"><text>取用次数</text><text>{{ d.aed.pickups }}</text></view>
-        <view class="gov-kv"><text>未归还</text><text>{{ d.aed.activePickups }}</text></view>
-        <view class="gov-kv gov-gap"><text>每万人覆盖率</text><text>待接入人口数据 ⚠️</text></view>
-        <view class="gov-kv gov-gap"><text>每平方公里覆盖率</text><text>待接入面积数据 ⚠️</text></view>
+        <text class="gov-card-title">{{ $t('govDash.aedTitle') }}</text>
+        <view class="gov-kv"><text>{{ $t('govDash.total') }}</text><text>{{ d.aed.total }}</text></view>
+        <view class="gov-kv"><text>{{ $t('govDash.available') }}</text><text>{{ d.aed.available }}</text></view>
+        <view class="gov-kv"><text>{{ $t('govDash.availability') }}</text><text>{{ rateText(d.aed.availabilityRate) }}</text></view>
+        <view class="gov-kv"><text>{{ $t('govDash.pickups') }}</text><text>{{ d.aed.pickups }}</text></view>
+        <view class="gov-kv"><text>{{ $t('govDash.activePickups') }}</text><text>{{ d.aed.activePickups }}</text></view>
+        <view class="gov-kv gov-gap"><text>{{ $t('govDash.perCapita') }}</text><text>{{ $t('govDash.pendingPop') }}</text></view>
+        <view class="gov-kv gov-gap"><text>{{ $t('govDash.perArea') }}</text><text>{{ $t('govDash.pendingArea') }}</text></view>
       </view>
 
       <!-- 任务 / 救援 -->
       <view class="gov-card">
-        <text class="gov-card-title">任务与救援</text>
-        <view class="gov-kv"><text>任务总数</text><text>{{ d.tasks.total }}</text></view>
-        <view class="gov-kv"><text>已完成</text><text>{{ d.tasks.completed }}</text></view>
-        <view class="gov-kv"><text>完成率</text><text>{{ rateText(d.tasks.completionRate) }}</text></view>
+        <text class="gov-card-title">{{ $t('govDash.tasksTitle') }}</text>
+        <view class="gov-kv"><text>{{ $t('govDash.tasksTotal') }}</text><text>{{ d.tasks.total }}</text></view>
+        <view class="gov-kv"><text>{{ $t('govDash.tasksCompleted') }}</text><text>{{ d.tasks.completed }}</text></view>
+        <view class="gov-kv"><text>{{ $t('govDash.completion') }}</text><text>{{ rateText(d.tasks.completionRate) }}</text></view>
         <GovBarChart :items="taskTypeItems" />
-        <view class="gov-kv"><text>救援记录</text><text>{{ d.rescue.records }}</text></view>
-        <view class="gov-kv"><text>救援案例</text><text>{{ d.rescue.cases }}</text></view>
+        <view class="gov-kv"><text>{{ $t('govDash.rescueRecords') }}</text><text>{{ d.rescue.records }}</text></view>
+        <view class="gov-kv"><text>{{ $t('govDash.rescueCases') }}</text><text>{{ d.rescue.cases }}</text></view>
       </view>
 
       <!-- 人员 / 机构 -->
       <view class="gov-card">
-        <text class="gov-card-title">人员与机构</text>
-        <view class="gov-kv"><text>持证志愿者</text><text>{{ d.people.certifiedVolunteers }}</text></view>
-        <view class="gov-kv"><text>在线志愿者</text><text>{{ d.people.onlineVolunteers }}</text></view>
-        <view class="gov-kv"><text>机构数</text><text>{{ d.people.organizations }}</text></view>
-        <view class="gov-kv"><text>机构成员</text><text>{{ d.people.orgMembers }}</text></view>
+        <text class="gov-card-title">{{ $t('govDash.peopleTitle') }}</text>
+        <view class="gov-kv"><text>{{ $t('govDash.stat.certified') }}</text><text>{{ d.people.certifiedVolunteers }}</text></view>
+        <view class="gov-kv"><text>{{ $t('govDash.stat.online') }}</text><text>{{ d.people.onlineVolunteers }}</text></view>
+        <view class="gov-kv"><text>{{ $t('govDash.orgs') }}</text><text>{{ d.people.organizations }}</text></view>
+        <view class="gov-kv"><text>{{ $t('govDash.orgMembers') }}</text><text>{{ d.people.orgMembers }}</text></view>
       </view>
 
       <!-- 区域明细（仅区级聚合，无任何个人明细） -->
       <view class="gov-card">
-        <text class="gov-card-title">区域明细（区级聚合）</text>
+        <text class="gov-card-title">{{ $t('govDash.districtTitle') }}</text>
         <view class="gov-table">
           <view class="gov-tr gov-th">
-            <text class="c1">区域</text><text class="c2">AED</text><text class="c3">覆盖</text>
-            <text class="c4">P95</text><text class="c5">任务</text><text class="c6">完成率</text>
+            <text class="c1">{{ $t('govDash.col.district') }}</text><text class="c2">{{ $t('govDash.col.aed') }}</text><text class="c3">{{ $t('govDash.col.coverage') }}</text>
+            <text class="c4">{{ $t('govDash.col.p95') }}</text><text class="c5">{{ $t('govDash.col.tasks') }}</text><text class="c6">{{ $t('govDash.col.completion') }}</text>
           </view>
           <view v-for="r in d.districts" :key="r.district" class="gov-tr">
-            <text class="c1">{{ r.district === '__UNASSIGNED__' ? '未分区' : r.district }}</text>
+            <text class="c1">{{ r.district === '__UNASSIGNED__' ? $t('govDash.unassigned') : r.district }}</text>
             <text class="c2">{{ r.aedCount }}</text>
             <text class="c3">{{ r.coveragePer10k === null ? '—' : r.coveragePer10k }}</text>
             <text class="c4">{{ r.responseP95Ms === null ? '—' : Math.round(r.responseP95Ms / 1000) + 's' }}</text>
@@ -94,21 +94,25 @@
             <text class="c6">{{ r.taskCompletionRate === null ? '—' : Math.round(r.taskCompletionRate * 100) + '%' }}</text>
           </view>
         </view>
-        <text class="gov-note">覆盖率列为占位（人口/面积基线待接入，不显示 0）</text>
+        <text class="gov-note">{{ $t('govDash.note') }}</text>
       </view>
 
-      <text class="gov-foot">生成时间：{{ generatedAt }} · 数据仅至区级聚合，不含任何个人信息</text>
+      <text class="gov-foot">{{ $t('govDash.footer', { time: generatedAt }) }}</text>
     </template>
   </view>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useLocalizedNavTitle } from '@/utils/nav-title-locale'
 import { useGovStore } from '@/stores/gov'
 import GovStat from '@/components/GovStat/index.vue'
 import GovBarChart from '@/components/GovBarChart/index.vue'
 import { downloadText, dashboardToCsv, govCsvFilename, printGovDashboard } from '@/utils/govExport'
 
+const { t } = useI18n()
+useLocalizedNavTitle('nav.govDashboard')
 const store = useGovStore()
 const windows = [7, 30, 90]
 const districtIndex = ref(0)
@@ -132,9 +136,9 @@ const districtKeys = computed<string[]>(() => {
   return ['', ...allowed]
 })
 const districtLabels = computed<string[]>(() =>
-  districtKeys.value.map((k) => (k === '' ? '全部区域' : k === '__UNASSIGNED__' ? '未分区' : k))
+  districtKeys.value.map((k) => (k === '' ? t('govDash.allDistricts') : k === '__UNASSIGNED__' ? t('govDash.unassigned') : k))
 )
-const districtLabel = computed(() => districtLabels.value[districtIndex.value] || '全部区域')
+const districtLabel = computed(() => districtLabels.value[districtIndex.value] || t('govDash.allDistricts'))
 
 function onDistrictChange(e: { detail: { value: number | string } }) {
   const idx = Number(e.detail.value)
@@ -146,7 +150,7 @@ function onDistrictChange(e: { detail: { value: number | string } }) {
 function onExportCsv(): void {
   const cur = d.value
   if (!cur) {
-    uni.showToast({ title: '暂无数据可导出', icon: 'none' })
+    uni.showToast({ title: t('govDash.toastNoData'), icon: 'none' })
     return
   }
   downloadText(govCsvFilename(cur), dashboardToCsv(cur), 'text/csv;charset=utf-8')
@@ -155,7 +159,7 @@ function onExportCsv(): void {
 /** 导出 PDF（H5 浏览器打印「另存为 PDF」；非 H5 提示；无数据时提示）。 */
 function onExportPdf(): void {
   if (!d.value) {
-    uni.showToast({ title: '暂无数据可导出', icon: 'none' })
+    uni.showToast({ title: t('govDash.toastNoData'), icon: 'none' })
     return
   }
   printGovDashboard()
