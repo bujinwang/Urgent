@@ -681,6 +681,7 @@ export default {
     mine: '我的徽章',
     hours: '我的服务时长',
     serviceCert: '我的服务证明',
+    video: '视频号',
   },
 
   /**
@@ -869,6 +870,42 @@ export default {
    * 与页首「演习模式 · 不会真实发送给 120」自相矛盾，且会让人误以为 120 已收到。
    * 现统一为「仅上传至平台，不会发送给 120」并显式提示拨打 120。
    */
+  /** `pages/video/index.vue` —— 视频号（列表 / 发布 / 全屏播放 / 评论）。 */
+  video: {
+    empty: '暂无视频',
+    untitled: '无标题',
+    volunteer: '志愿者',
+    loading: '加载中...',
+    publishTitle: '发布视频',
+    pick: '点击选择视频',
+    previewInfo: '时长 {duration} · {size}',
+    change: '重新选择',
+    uploading: '上传中 {n}%',
+    uploadDone: '✅ 视频上传完成',
+    uploadFail: '❌ 上传失败，点击"发布"重试',
+    titlePlaceholder: '输入视频标题',
+    descPlaceholder: '描述（可选）',
+    btnUploading: '上传中…',
+    btnPublish: '发布',
+    btnRetry: '重试发布',
+    sourceUnavailable: '视频源暂不可用',
+    swipeHint: '↑ 上下滑动切换',
+    comments: '评论 ({n})',
+    noComments: '暂无评论',
+    commentPlaceholder: '说点什么...',
+    send: '发送',
+    tab: { recommend: '推荐', rescue: '救援', training: '教学', animal: '动物', daily: '日常' },
+    category: { rescue: '🚨救援', training: '📚教学', animal: '🐾动物', daily: '📱日常' },
+    toastProfileWip: '用户主页开发中',
+    toastSourceUnavailable: '视频源不可用',
+    toastPickFirst: '请先选择视频',
+    toastTitleRequired: '请输入视频标题',
+    toastParseFail: '解析上传结果失败',
+    toastUploadFail: '上传失败: {msg}',
+    toastNetworkError: '网络错误',
+    toastPublished: '已发布',
+  },
+
   /**
    * `pages/mission/*` —— 急救任务主流程（接单 / 前往 / 到达）。
    * ⚠️ 安全文案：原任务页写「已远程开柜」——产品约束明确**禁止**"远程开锁/已开锁"

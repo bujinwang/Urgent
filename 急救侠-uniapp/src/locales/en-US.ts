@@ -522,6 +522,7 @@ export default {
     mine: 'My badges',
     hours: 'My service hours',
     serviceCert: 'My service certificates',
+    video: 'Videos',
   },
 
   /** `pages/cert/index.vue` — the "Mine" tab (see zh-CN for the language-switch / freeze notes). */
@@ -673,6 +674,42 @@ export default {
   },
 
   /** `pages/media-alert/index.vue` — see zh-CN for the safety-copy note. */
+  /** `pages/video/index.vue` — see zh-CN. */
+  video: {
+    empty: 'No videos yet',
+    untitled: 'Untitled',
+    volunteer: 'Volunteer',
+    loading: 'Loading...',
+    publishTitle: 'Publish video',
+    pick: 'Tap to choose a video',
+    previewInfo: 'Duration {duration} · {size}',
+    change: 'Choose again',
+    uploading: 'Uploading {n}%',
+    uploadDone: '✅ Video uploaded',
+    uploadFail: '❌ Upload failed — tap "Publish" to retry',
+    titlePlaceholder: 'Enter a video title',
+    descPlaceholder: 'Description (optional)',
+    btnUploading: 'Uploading…',
+    btnPublish: 'Publish',
+    btnRetry: 'Retry upload',
+    sourceUnavailable: 'Video source unavailable',
+    swipeHint: '↑ Swipe up/down to switch',
+    comments: 'Comments ({n})',
+    noComments: 'No comments yet',
+    commentPlaceholder: 'Say something...',
+    send: 'Send',
+    tab: { recommend: 'For you', rescue: 'Rescue', training: 'Training', animal: 'Animals', daily: 'Daily' },
+    category: { rescue: '🚨 Rescue', training: '📚 Training', animal: '🐾 Animals', daily: '📱 Daily' },
+    toastProfileWip: 'User profiles are coming soon',
+    toastSourceUnavailable: 'Video source unavailable',
+    toastPickFirst: 'Please choose a video first',
+    toastTitleRequired: 'Please enter a title',
+    toastParseFail: 'Failed to parse upload result',
+    toastUploadFail: 'Upload failed: {msg}',
+    toastNetworkError: 'Network error',
+    toastPublished: 'Published',
+  },
+
   /** `pages/mission/*` — see zh-CN for the safety-copy note (no "remote unlock"). */
   mission: {
     title: 'Emergency task',

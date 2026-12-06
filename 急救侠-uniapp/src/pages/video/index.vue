@@ -5,7 +5,7 @@
     </view>
 
     <view class="list">
-      <view v-if="videos.length===0" class="empty">暂无视频</view>
+      <view v-if="videos.length===0" class="empty">{{ $t('video.empty') }}</view>
       <view v-for="v in videos" :key="v.id" class="card">
         <view class="thumb" :style="{background:v.thumbnail?'url('+v.thumbnail+') center/cover':'linear-gradient(135deg,#2C3E50,#1A2530)'}">
           <view class="th-top">
@@ -15,12 +15,12 @@
           <view class="play-btn" @click="playVideo(v)">▶️</view>
         </view>
         <view class="body">
-          <text class="title">{{v.title||'无标题'}}</text>
+          <text class="title">{{v.title||$t('video.untitled')}}</text>
           <text class="desc" v-if="v.description">{{v.description}}</text>
           <view class="meta">
             <view class="author" @click="goProfile(v.userId)">
               <text class="av">{{v.userAvatar||'?'}}</text>
-              <text class="nm">{{v.userName||'志愿者'}}</text>
+              <text class="nm">{{v.userName||$t('video.volunteer')}}</text>
             </view>
             <view class="stats">
               <text class="st" @click="recordView(v)">▶️ {{fmt(v.viewCount)}}</text>
@@ -30,42 +30,42 @@
           </view>
         </view>
       </view>
-      <view v-if="loading" class="more">加载中...</view>
+      <view v-if="loading" class="more">{{ $t('video.loading') }}</view>
     </view>
 
     <view class="fab" @click="showPub=true">＋</view>
 
     <view v-if="showPub" class="mask" @click="cancelPub"><view class="modal" @click.stop>
-      <text class="mt">发布视频</text>
+      <text class="mt">{{ $t('video.publishTitle') }}</text>
 
       <!-- 选择/预览视频 -->
       <view v-if="!selVideo" class="pick-area" @click="pickVideo">
         <text class="pick-icon">📹</text>
-        <text class="pick-text">点击选择视频</text>
+        <text class="pick-text">{{ $t('video.pick') }}</text>
       </view>
       <view v-else class="preview-area">
         <video :src="selVideo.path" class="preview-video" controls />
         <view class="preview-meta">
-          <text class="preview-info">时长 {{fmtDuration(selVideo.duration)}} · {{fmtSize(selVideo.size)}}</text>
-          <text class="change-btn" @click="resetSel">重新选择</text>
+          <text class="preview-info">{{ $t('video.previewInfo', { duration: fmtDuration(selVideo.duration), size: fmtSize(selVideo.size) }) }}</text>
+          <text class="change-btn" @click="resetSel">{{ $t('video.change') }}</text>
         </view>
       </view>
 
       <!-- 上传进度 -->
       <view v-if="uploadState==='uploading'" class="progress-area">
         <view class="progress-bar"><view class="progress-fill" :style="{width:uploadProgress+'%'}"/></view>
-        <text class="progress-text">上传中 {{uploadProgress}}%</text>
+        <text class="progress-text">{{ $t('video.uploading', { n: uploadProgress }) }}</text>
       </view>
-      <text v-else-if="uploadState==='done'" class="upload-done">✅ 视频上传完成</text>
-      <text v-else-if="uploadState==='fail'" class="upload-fail">❌ 上传失败，点击"发布"重试</text>
+      <text v-else-if="uploadState==='done'" class="upload-done">{{ $t('video.uploadDone') }}</text>
+      <text v-else-if="uploadState==='fail'" class="upload-fail">{{ $t('video.uploadFail') }}</text>
 
-      <input class="mi" :value="pubTitle" @input="pubTitle=uniInputValue($event)" placeholder="输入视频标题" />
-      <input class="mi" :value="pubDesc" @input="pubDesc=uniInputValue($event)" placeholder="描述（可选）" />
+      <input class="mi" :value="pubTitle" @input="pubTitle=uniInputValue($event)" :placeholder="$t('video.titlePlaceholder')" />
+      <input class="mi" :value="pubDesc" @input="pubDesc=uniInputValue($event)" :placeholder="$t('video.descPlaceholder')" />
       <view class="mcats">
-        <text v-for="c in cats" :key="c" :class="pubCat===c?'cat-sel':'cat-opt'" @click="pubCat=c">{{c}}</text>
+        <text v-for="c in cats" :key="c" :class="pubCat===c?'cat-sel':'cat-opt'" @click="pubCat=c">{{ catLabel(c) }}</text>
       </view>
       <view class="btn" :class="{disabled:!selVideo||uploadState==='uploading'}" @click="publish">
-        {{uploadState==='uploading'?'上传中…':uploadState==='done'?'发布':uploadState==='fail'?'重试发布':'发布'}}
+        {{ uploadState==='uploading' ? $t('video.btnUploading') : uploadState==='done' ? $t('video.btnPublish') : uploadState==='fail' ? $t('video.btnRetry') : $t('video.btnPublish') }}
       </view>
     </view></view>
 
@@ -88,10 +88,10 @@
 
       <view v-if="!videos[fsIndex]?.videoUrl" class="fs-placeholder">
         <text class="fs-ph-icon">📹</text>
-        <text class="fs-ph-text">视频源暂不可用</text>
+        <text class="fs-ph-text">{{ $t('video.sourceUnavailable') }}</text>
       </view>
 
-      <view v-if="!fsUiShow" class="fs-swipe-hint">↑ 上下滑动切换</view>
+      <view v-if="!fsUiShow" class="fs-swipe-hint">{{ $t('video.swipeHint') }}</view>
 
       <view class="fs-top" :class="{fs_hide:!fsUiShow}">
         <view class="fs-back" @click.stop="closeFs"><text>←</text></view>
@@ -103,9 +103,9 @@
         <view class="fs_bl">
           <view class="fs_author" @click.stop="goProfile(videos[fsIndex]?.userId)">
             <text class="fs_av">{{videos[fsIndex]?.userAvatar||'?'}}</text>
-            <text class="fs_nm">{{videos[fsIndex]?.userName||'志愿者'}}</text>
+            <text class="fs_nm">{{videos[fsIndex]?.userName||$t('video.volunteer')}}</text>
           </view>
-          <text class="fs_title">{{videos[fsIndex]?.title||'无标题'}}</text>
+          <text class="fs_title">{{videos[fsIndex]?.title||$t('video.untitled')}}</text>
           <text class="fs_desc" v-if="videos[fsIndex]?.description">{{videos[fsIndex]?.description}}</text>
         </view>
         <view class="fs_br">
@@ -134,18 +134,18 @@
       <view v-if="showComments" class="fs_cmts_mask" @click.stop="showComments=false">
         <view class="fs_cmts_panel" @click.stop>
           <view class="fs_cmts_head">
-            <text class="fs_cmts_title">评论 ({{videos[fsIndex]?.commentCount||0}})</text>
+            <text class="fs_cmts_title">{{ $t('video.comments', { n: videos[fsIndex]?.commentCount||0 }) }}</text>
             <text class="fs_cmts_close" @click="showComments=false">✕</text>
           </view>
 
           <scroll-view class="fs_cmts_list" scroll-y>
-            <view v-if="cmtsLoading" class="fs_cmts_loading">加载中...</view>
-            <view v-else-if="cmts.length===0" class="fs_cmts_empty">暂无评论</view>
+            <view v-if="cmtsLoading" class="fs_cmts_loading">{{ $t('video.loading') }}</view>
+            <view v-else-if="cmts.length===0" class="fs_cmts_empty">{{ $t('video.noComments') }}</view>
             <view v-for="c in cmts" :key="c.id" class="fs_cmts_item">
               <text class="fs_cmts_av">{{c.userAvatar||'?'}}</text>
               <view class="fs_cmts_body">
                 <view class="fs_cmts_meta">
-                  <text class="fs_cmts_name">{{c.userName||'志愿者'}}</text>
+                  <text class="fs_cmts_name">{{c.userName||$t('video.volunteer')}}</text>
                   <text class="fs_cmts_time">{{c.createdAt?.slice(5,16)||''}}</text>
                 </view>
                 <text class="fs_cmts_content">{{c.content}}</text>
@@ -154,8 +154,8 @@
           </scroll-view>
 
           <view class="fs_cmts_input_row">
-            <input class="fs_cmts_input" :value="cmtText" @input="cmtText=uniInputValue($event)" placeholder="说点什么..." :disabled="cmtSubmitting" />
-            <view class="fs_cmts_send" :class="{cmt_disabled:!cmtText.trim()||cmtSubmitting}" @click="submitComment">发送</view>
+            <input class="fs_cmts_input" :value="cmtText" @input="cmtText=uniInputValue($event)" :placeholder="$t('video.commentPlaceholder')" :disabled="cmtSubmitting" />
+            <view class="fs_cmts_send" :class="{cmt_disabled:!cmtText.trim()||cmtSubmitting}" @click="submitComment">{{ $t('video.send') }}</view>
           </view>
         </view>
       </view>
@@ -165,10 +165,16 @@
 
 <script setup lang="ts">
 import { uniInputValue } from '@/types/uni-events'
-import { ref,onMounted } from 'vue';import { useUserStore } from '@/stores/user';import { request, requestFull, BASE_URL } from '@/api/index'
+import { ref,computed,onMounted } from 'vue';import { useI18n } from 'vue-i18n';import { useUserStore } from '@/stores/user';import { request, requestFull, BASE_URL } from '@/api/index'
 import { notifyIfFailed } from '@/utils/action-feedback'
+import { useLocalizedNavTitle } from '@/utils/nav-title-locale'
+const { t } = useI18n()
+useLocalizedNavTitle('nav.video')
 const s=useUserStore()
-const tabs=[{key:'recommend',label:'推荐'},{key:'rescue',label:'救援'},{key:'training',label:'教学'},{key:'animal',label:'动物'},{key:'daily',label:'日常'}]
+/** 静态 key 表（避免动态拼接 key 被静态扫描器误判为裸 key）。 */
+const TAB_KEYS:Record<string,string>={recommend:'video.tab.recommend',rescue:'video.tab.rescue',training:'video.tab.training',animal:'video.tab.animal',daily:'video.tab.daily'}
+const CAT_KEYS:Record<string,string>={rescue:'video.category.rescue',training:'video.category.training',animal:'video.category.animal',daily:'video.category.daily'}
+const tabs=computed(()=>Object.keys(TAB_KEYS).map(key=>({key,label:t(TAB_KEYS[key])})))
 const cats=['rescue','training','animal','daily']
 const activeTab=ref('recommend'),videos=ref<any[]>([]),page=ref(1),loading=ref(false)
 const showPub=ref(false),pubTitle=ref(''),pubDesc=ref(''),pubCat=ref('rescue')
@@ -182,7 +188,7 @@ const uploadResult=ref<{videoUrl:string;thumbnail:string;duration:string}|null>(
 // BASE_URL 取自 @/api/index（已 export；H5 为 '/api'，非 H5 可经 API_BASE_URL 配置）
 
 onMounted(load)
-function catLabel(c:string){return {rescue:'🚨救援',training:'📚教学',animal:'🐾动物',daily:'📱日常'}[c]||c}
+function catLabel(c:string){const key=CAT_KEYS[c];return key?t(key):c}
 function fmt(n:number){return n<1000?String(n):(n/1000).toFixed(1)+'k'}
 function fmtDuration(s:number){const m=Math.floor(s/60),sec=Math.floor(s%60);return m+':'+String(sec).padStart(2,'0')}
 function fmtSize(b:number){return b<1024*1024?(b/1024).toFixed(0)+'KB':(b/(1024*1024)).toFixed(1)+'MB'}
@@ -202,7 +208,7 @@ function switchTab(k:string){activeTab.value=k;page.value=1;load()}
 /** 跳转作者主页：本人跳「我的」，他人暂提示（无独立用户主页） */
 function goProfile(userId?:string){
   if(userId&&userId===s.profile.id){uni.switchTab({url:'/pages/cert/index'});return}
-  uni.showToast({title:'用户主页开发中',icon:'none'})
+  uni.showToast({title:t('video.toastProfileWip'),icon:'none'})
 }
 
 /**
@@ -234,7 +240,7 @@ async function doLike(v:any){
   v.likeCount=(v.likeCount||0)+1;v.liked=true
 }
 function playVideo(v:any){
-  if(!v.videoUrl){uni.showToast({title:'视频源不可用',icon:'none'});return}
+  if(!v.videoUrl){uni.showToast({title:t('video.toastSourceUnavailable'),icon:'none'});return}
   const i=videos.value.findIndex(x=>x.id===v.id)
   if(i>=0)openFs(i)
 }
@@ -356,8 +362,8 @@ function cancelPub(){
 
 /** 上传视频 → 发布 */
 async function publish(){
-  if(!selVideo.value){uni.showToast({title:'请先选择视频',icon:'none'});return}
-  if(!pubTitle.value){uni.showToast({title:'请输入视频标题',icon:'none'});return}
+  if(!selVideo.value){uni.showToast({title:t('video.toastPickFirst'),icon:'none'});return}
+  if(!pubTitle.value){uni.showToast({title:t('video.toastTitleRequired'),icon:'none'});return}
 
   // Step 1: 上传视频文件
   if(uploadState.value!=='done'){
@@ -377,7 +383,7 @@ async function publish(){
           name:'video',
           header: token?{Authorization:`Bearer ${token}`}:{},
           formData:{duration:String(Math.round(selVideo.value!.duration))},
-          success:(r)=>{try{resolve(JSON.parse(r.data as string))}catch{reject(new Error('解析上传结果失败'))}},
+          success:(r)=>{try{resolve(JSON.parse(r.data as string))}catch{reject(new Error(t('video.toastParseFail')))}},
           fail:reject,
         })
         task?.onProgressUpdate?.((r)=>{uploadProgress.value=r.progress})
@@ -385,13 +391,13 @@ async function publish(){
     }catch(e:any){
       // 网络失败 / 401 的 `{code:401}` 都会走到这里 ⇒ 必须可见，且**保留**用户已选的视频与标题
       uploadState.value='fail'
-      uni.showToast({title:'上传失败: '+((e&&(e.errMsg||e.message))||'网络错误'),icon:'none'})
+      uni.showToast({title:t('video.toastUploadFail',{msg:(e&&(e.errMsg||e.message))||t('video.toastNetworkError')}),icon:'none'})
       return
     }
 
     if(videoRes.code!==0){
       uploadState.value='fail'
-      return uni.showToast({title:'上传失败: '+videoRes.message,icon:'none'})
+      return uni.showToast({title:t('video.toastUploadFail',{msg:videoRes.message}),icon:'none'})
     }
     uploadState.value='done'
     uploadResult.value=videoRes.data
@@ -414,7 +420,7 @@ async function publish(){
   // ★ 失败 ⇒ **不**关闭弹窗、**不**清空标题/描述（原写法 `cancelPub()` 会把用户输入全丢），
   // 并给出可见提示；成功才弹「已发布」。
   if(notifyIfFailed(res))return
-  uni.showToast({title:'已发布',icon:'success'})
+  uni.showToast({title:t('video.toastPublished'),icon:'success'})
   cancelPub()
   activeTab.value='recommend';page.value=1;load()
 }

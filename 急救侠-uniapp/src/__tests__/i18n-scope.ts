@@ -33,6 +33,7 @@ export const SCOPE_FILES = [
   'src/pages/mission/index.vue',
   'src/pages/mission/running.vue',
   'src/pages/mission/arrived.vue',
+  'src/pages/video/index.vue',
   'src/pages/guide/index.vue',
   'src/pages/aed/index.vue',
   'src/pages/aed/MapCanvas.vue',
