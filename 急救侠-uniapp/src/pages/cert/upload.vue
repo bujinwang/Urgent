@@ -1,36 +1,38 @@
 <template>
   <view class="pg">
-    <view class="hd"><text class="t">登记已有认证</text><text class="s">上传你在其他机构获得的急救证书</text></view>
+    <view class="hd"><text class="t">{{ $t('certUpload.title') }}</text><text class="s">{{ $t('certUpload.sub') }}</text></view>
     <view class="form">
-      <view class="row"><text class="lb">认证类型 *</text><input class="in" :value="type" @input="type=uniInputValue($event)" placeholder="CPR / AED、AHA BLS、红十字急救员" /></view>
-      <view class="row"><text class="lb">颁发机构 *</text><input class="in" :value="issuer" @input="issuer=uniInputValue($event)" placeholder="美国心脏协会、中国红十字总会" /></view>
-      <view class="row"><text class="lb">证书编号</text><input class="in" :value="certNumber" @input="certNumber=uniInputValue($event)" placeholder="选填" /></view>
-      <view class="row"><text class="lb">签发日期</text><input class="in" type="date" :value="issueDate" @input="issueDate=uniInputValue($event)" /></view>
-      <view class="row"><text class="lb">到期日期</text><input class="in" type="date" :value="expiryDate" @input="expiryDate=uniInputValue($event)" /></view>
-      <view class="btn" @click="submit">提交认证</view>
+      <view class="row"><text class="lb">{{ $t('certUpload.labelType') }}</text><input class="in" :value="type" @input="type=uniInputValue($event)" :placeholder="$t('certUpload.phType')" /></view>
+      <view class="row"><text class="lb">{{ $t('certUpload.labelIssuer') }}</text><input class="in" :value="issuer" @input="issuer=uniInputValue($event)" :placeholder="$t('certUpload.phIssuer')" /></view>
+      <view class="row"><text class="lb">{{ $t('certUpload.labelNumber') }}</text><input class="in" :value="certNumber" @input="certNumber=uniInputValue($event)" :placeholder="$t('certUpload.phOptional')" /></view>
+      <view class="row"><text class="lb">{{ $t('certUpload.labelIssue') }}</text><input class="in" type="date" :value="issueDate" @input="issueDate=uniInputValue($event)" /></view>
+      <view class="row"><text class="lb">{{ $t('certUpload.labelExpiry') }}</text><input class="in" type="date" :value="expiryDate" @input="expiryDate=uniInputValue($event)" /></view>
+      <view class="btn" @click="submit">{{ $t('certUpload.submit') }}</view>
     </view>
-    <view v-if="list.length" class="sec"><text class="st">我的记录</text>
+    <view v-if="list.length" class="sec"><text class="st">{{ $t('certUpload.myRecords') }}</text>
       <view v-for="c in list" :key="c.id" class="li"><view class="ld">{{c.status==='verified'?'✅':c.status==='pending'?'⏳':'❌'}} {{c.type}}</view><view class="ls">{{c.issuer}} · {{c.issueDate}} – {{c.expiryDate}}</view></view>
     </view>
   </view>
 </template>
 <script setup lang="ts">
 import { uniInputValue } from '@/types/uni-events'
-import { ref,onMounted } from 'vue';import { request, ApiBusinessError } from '@/api/index'
+import { ref,onMounted } from 'vue';import { useI18n } from 'vue-i18n';import { useLocalizedNavTitle } from '@/utils/nav-title-locale';import { request, ApiBusinessError } from '@/api/index'
 // ★ P0-1：`GET /rescue/certifications` 与 `POST /rescue/certification` 的身份一律由服务端从 token 派生，
 // 故不再传 `?userId=`（服务端已忽略，留着会误导后人以为生效）。
+const { t } = useI18n()
+useLocalizedNavTitle('nav.certUpload')
 const type=ref(''),issuer=ref(''),certNumber=ref(''),issueDate=ref(''),expiryDate=ref(''),list=ref<any[]>([])
 onMounted(async()=>{try{list.value=await request({url:'/rescue/certifications'})}catch{}})
 async function submit(){
-  if(!type.value||!issuer.value){uni.showToast({title:'请填写类型和机构',icon:'none'});return}
+  if(!type.value||!issuer.value){uni.showToast({title:t('certUpload.toastRequired'),icon:'none'});return}
   try {
     await request({url:'/rescue/certification',method:'POST',data:{type:type.value,issuer:issuer.value,certNumber:certNumber.value,issueDate:issueDate.value,expiryDate:expiryDate.value}})
-    uni.showToast({title:'已提交，等待平台验证',icon:'success'})
+    uni.showToast({title:t('certUpload.toastSubmitted'),icon:'success'})
     type.value=issuer.value=certNumber.value=issueDate.value=expiryDate.value=''
     try{list.value=await request({url:'/rescue/certifications'})}catch{}
   } catch (e:any) {
     // ★ P1-1：request() 现已抛错 ⇒ 失败必须有反馈，禁止「假成功」
-    uni.showToast({ title: e instanceof ApiBusinessError ? e.message : '提交失败，请重试', icon:'none' })
+    uni.showToast({ title: e instanceof ApiBusinessError ? e.message : t('certUpload.toastFailed'), icon:'none' })
   }
 }
 </script>

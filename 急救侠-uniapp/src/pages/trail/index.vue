@@ -1,9 +1,9 @@
 <template>
   <view class="page-trail">
-    <view class="trail-header"><text class="trail-title">徒友社区</text></view>
+    <view class="trail-header"><text class="trail-title">{{ $t('trail.title') }}</text></view>
     <view class="trail-tabs">
-      <view class="trail-tab" :class="{active:tab==='hikers'}" @click="tab='hikers';loadHikers()">徒友排行</view>
-      <view class="trail-tab" :class="{active:tab==='events'}" @click="tab='events';loadEvents()">徒步活动</view>
+      <view class="trail-tab" :class="{active:tab==='hikers'}" @click="tab='hikers';loadHikers()">{{ $t('trail.tabHikers') }}</view>
+      <view class="trail-tab" :class="{active:tab==='events'}" @click="tab='events';loadEvents()">{{ $t('trail.tabEvents') }}</view>
     </view>
 
     <!-- Hikers Leaderboard -->
@@ -13,11 +13,11 @@
         <view class="trail-avatar" :style="{background:tierGradient(h.tier)}">{{h.avatar}}</view>
         <view class="trail-body">
           <view class="trail-name-row"><text class="trail-name">{{h.userName}}</text><view class="trail-badge">{{h.badge}}</view></view>
-          <text class="trail-sub">{{h.totalDistance}}km · ↑{{h.totalElevation}}m · {{h.hikesCompleted}}次</text>
+          <text class="trail-sub">{{ $t('trail.stats', { km: h.totalDistance, elev: h.totalElevation, n: h.hikesCompleted }) }}</text>
         </view>
-        <text class="trail-longest">最长 {{h.longestHike}}km</text>
+        <text class="trail-longest">{{ $t('trail.longest', { km: h.longestHike }) }}</text>
       </view>
-      <view v-if="hikers.length===0" class="trail-empty">暂无徒友数据</view>
+      <view v-if="hikers.length===0" class="trail-empty">{{ $t('trail.emptyHikers') }}</view>
     </view>
 
     <!-- Trail Events -->
@@ -33,21 +33,25 @@
           <text>📐 {{e.distance}}km · ↑{{e.elevation}}m</text>
           <text>📅 {{e.date}}</text>
           <text>📍 {{e.meetingPoint}}</text>
-          <text>👤 {{e.organizerName}} · {{e.currentParticipants}}/{{e.maxParticipants}}人</text>
+          <text>{{ $t('trail.organizer', { name: e.organizerName, current: e.currentParticipants, max: e.maxParticipants }) }}</text>
         </view>
         <view class="trail-card-actions">
-          <view class="trail-btn" @click="join(e)">🤝 报名参加</view>
+          <view class="trail-btn" @click="join(e)">{{ $t('trail.join') }}</view>
         </view>
       </view>
-      <view v-if="events.length===0" class="trail-empty">暂无徒步活动</view>
+      <view v-if="events.length===0" class="trail-empty">{{ $t('trail.emptyEvents') }}</view>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useLocalizedNavTitle } from '@/utils/nav-title-locale'
 import { request } from '@/api'
 
+const { t } = useI18n()
+useLocalizedNavTitle('nav.trail')
 const API = '/api/trail'
 const tab = ref<'hikers'|'events'>('hikers')
 const hikers = ref<any[]>([])
@@ -63,12 +67,13 @@ async function loadEvents() {
 // ⇒ 不再发送 `userId`/`userName`；且必须走 `request`（裸 fetch 不带 Authorization 会 401）。
 async function join(e: any) {
   await request({ url: `/trail/events/${e.id}/join`, method: 'POST' })
-  uni.showToast({title:'已报名',icon:'none'});loadEvents()
+  uni.showToast({title:t('trail.toastJoined'),icon:'none'});loadEvents()
 }
 
 function rankClass(i: number) { return i===0?'top1':i===1?'top2':i===2?'top3':'' }
 function tierGradient(t: string) { return {gold:'linear-gradient(135deg,#D4A017,#8B6914)',silver:'linear-gradient(135deg,#8BA3B5,#5A6B78)',bronze:'linear-gradient(135deg,#B87333,#8B5220)',diamond:'linear-gradient(135deg,#4A90E2,#2563EB)'}[t]||'' }
-function diffLabel(d: string) { return {easy:'简单',moderate:'中等',hard:'困难'}[d]||d }
+const DIFF_KEYS: Record<string,string> = { easy: 'trail.diff.easy', moderate: 'trail.diff.moderate', hard: 'trail.diff.hard' }
+function diffLabel(d: string) { const key = DIFF_KEYS[d]; return key ? t(key) : d }
 onMounted(loadHikers)
 </script>
 

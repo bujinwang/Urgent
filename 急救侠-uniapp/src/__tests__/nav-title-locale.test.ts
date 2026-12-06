@@ -37,7 +37,7 @@ const pagesJson = JSON.parse(
   }>
 }
 
-/** 已本地化且**有原生标题栏**的页面 —— 这是 P1b 的完整范围（15 页）。 */
+/** 已本地化且**有原生标题栏**的页面 —— 这是 P1b 的完整范围（18 页）。 */
 const NAV_PAGES = [
   { pagePath: 'pages/aed/index', titleKey: 'nav.aedIndex', file: 'src/pages/aed/index.vue' },
   { pagePath: 'pages/drill/index', titleKey: 'nav.drill', file: 'src/pages/drill/index.vue' },
@@ -54,6 +54,9 @@ const NAV_PAGES = [
   { pagePath: 'pages/coach/index', titleKey: 'nav.coachIndex', file: 'src/pages/coach/index.vue' },
   { pagePath: 'pages/coach/detail', titleKey: 'nav.coachDetail', file: 'src/pages/coach/detail.vue' },
   { pagePath: 'pages/news/index', titleKey: 'nav.newsIndex', file: 'src/pages/news/index.vue' },
+  { pagePath: 'pages/org/dashboard', titleKey: 'nav.orgDashboard', file: 'src/pages/org/dashboard.vue' },
+  { pagePath: 'pages/cert/upload', titleKey: 'nav.certUpload', file: 'src/pages/cert/upload.vue' },
+  { pagePath: 'pages/trail/index', titleKey: 'nav.trail', file: 'src/pages/trail/index.vue' },
 ] as const
 
 /** `src/xxx/yyy.vue` → `xxx/yyy`（与 `pages.json` 的 `path` 同形）。 */

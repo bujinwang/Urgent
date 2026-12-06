@@ -691,6 +691,9 @@ export default {
     coachIndex: '急救教练',
     coachDetail: '教练详情',
     newsIndex: '救援动态',
+    orgDashboard: '机构管理',
+    certUpload: '登记证书',
+    trail: '徒友社区',
   },
 
   /**
@@ -879,6 +882,85 @@ export default {
    * 与页首「演习模式 · 不会真实发送给 120」自相矛盾，且会让人误以为 120 已收到。
    * 现统一为「仅上传至平台，不会发送给 120」并显式提示拨打 120。
    */
+  /** `pages/org/dashboard.vue` —— 机构管理看板。 */
+  org: {
+    loading: '加载中...',
+    typeSchool: '学校',
+    typeCompany: '企业',
+    statMembers: '员工人数',
+    statActive: '有效证书',
+    statExpiring: '即将到期',
+    statExpired: '已过期',
+    expiringAlert: '{n} 张证书即将到期',
+    tabAll: '全部证书',
+    tabExpiring: '即将到期',
+    tabMembers: '员工列表',
+    expired: '已过期',
+    expiringInDays: '{n}天后到期',
+    memberCerts: '{active} 有效 · {expiring} 即将到期',
+    rescues: '{n}次救援',
+    noCerts: '暂无证书记录',
+    loadFailed: '机构信息加载失败',
+    role: { admin: '管理员', manager: '安全主管', member: '员工' },
+    certType: { cpr: 'CPR 心肺复苏', aed: 'AED 操作', firstAid: '急救基础', bls: '基础生命支持' },
+    toastForbidden: '无机构管理权限',
+  },
+
+  /** `pages/share/index.vue` —— 分享落地页。 */
+  share: {
+    brand: '急救侠',
+    heroSub: 'CPR + AED 救援网络\n有人倒下，别慌 · 跟着做就能帮',
+    cta: '立即进入救援网络',
+    enter: '进入急救侠应用',
+    enterSub: '👆 点击直达首页',
+    section: '我们能做什么',
+    footer: ' · 公共急救响应平台',
+    statVolunteers: '累计志愿者',
+    statMonthly: '本月救援',
+    statAeds: 'AED覆盖',
+    online: '附近 {n} 名志愿者在线',
+    features: {
+      cpr: { title: 'CPR指南', desc: '节拍器引导正确按压深度' },
+      aed: { title: 'AED地图', desc: '实时查找最近设备' },
+      emergency: { title: '紧急处理', desc: '一键求救志愿者响应' },
+      atlas: { title: '急救图谱', desc: '常见急症处理指南' },
+    },
+  },
+
+  /** `pages/cert/upload.vue` —— 登记已有认证。 */
+  certUpload: {
+    title: '登记已有认证',
+    sub: '上传你在其他机构获得的急救证书',
+    labelType: '认证类型 *',
+    labelIssuer: '颁发机构 *',
+    labelNumber: '证书编号',
+    labelIssue: '签发日期',
+    labelExpiry: '到期日期',
+    phType: 'CPR / AED、AHA BLS、红十字急救员',
+    phIssuer: '美国心脏协会、中国红十字总会',
+    phOptional: '选填',
+    submit: '提交认证',
+    myRecords: '我的记录',
+    toastRequired: '请填写类型和机构',
+    toastSubmitted: '已提交，等待平台验证',
+    toastFailed: '提交失败，请重试',
+  },
+
+  /** `pages/trail/index.vue` —— 徒友社区。 */
+  trail: {
+    title: '徒友社区',
+    tabHikers: '徒友排行',
+    tabEvents: '徒步活动',
+    stats: '{km}km · ↑{elev}m · {n}次',
+    longest: '最长 {km}km',
+    emptyHikers: '暂无徒友数据',
+    emptyEvents: '暂无徒步活动',
+    organizer: '👤 {name} · {current}/{max}人',
+    join: '🤝 报名参加',
+    toastJoined: '已报名',
+    diff: { easy: '简单', moderate: '中等', hard: '困难' },
+  },
+
   /** `pages/coach/*` —— 急救教练列表 / 详情。 */
   coach: {
     title: '急救教练',

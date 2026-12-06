@@ -2,7 +2,7 @@
   <view class="page-org">
     <!-- Loading -->
     <view v-if="orgStore.loading" class="org-loading">
-      <text>加载中...</text>
+      <text>{{ $t('org.loading') }}</text>
     </view>
 
     <!-- Dashboard -->
@@ -10,46 +10,46 @@
       <!-- Header -->
       <view class="org-header">
         <text class="org-name">{{ orgStore.dashboard.org.name }}</text>
-        <text class="org-type">{{ orgStore.dashboard.org.type === 'school' ? '学校' : '企业' }}</text>
+        <text class="org-type">{{ orgStore.dashboard.org.type === 'school' ? $t('org.typeSchool') : $t('org.typeCompany') }}</text>
       </view>
 
       <!-- Stats -->
       <view class="org-stats">
         <view class="org-stat">
           <text class="org-stat-num">{{ orgStore.dashboard.totalMembers }}</text>
-          <text class="org-stat-lbl">员工人数</text>
+          <text class="org-stat-lbl">{{ $t('org.statMembers') }}</text>
         </view>
         <view class="org-stat">
           <text class="org-stat-num green">{{ orgStore.dashboard.activeCertificates }}</text>
-          <text class="org-stat-lbl">有效证书</text>
+          <text class="org-stat-lbl">{{ $t('org.statActive') }}</text>
         </view>
         <view class="org-stat">
           <text class="org-stat-num warn">{{ orgStore.dashboard.expiringCertificates }}</text>
-          <text class="org-stat-lbl">即将到期</text>
+          <text class="org-stat-lbl">{{ $t('org.statExpiring') }}</text>
         </view>
         <view class="org-stat">
           <text class="org-stat-num danger">{{ orgStore.dashboard.expiredCertificates }}</text>
-          <text class="org-stat-lbl">已过期</text>
+          <text class="org-stat-lbl">{{ $t('org.statExpired') }}</text>
         </view>
       </view>
 
       <!-- Expiring Alert -->
       <view v-if="orgStore.expiringCerts.length > 0" class="org-alert" @click="tab = 'expiring'">
         <text class="org-alert-icon">⚠️</text>
-        <text class="org-alert-text">{{ orgStore.expiringCerts.length }} 张证书即将到期</text>
+        <text class="org-alert-text">{{ $t('org.expiringAlert', { n: orgStore.expiringCerts.length }) }}</text>
         <text class="org-alert-arrow">›</text>
       </view>
 
       <!-- Tabs -->
       <view class="org-tabs">
         <view class="org-tab" :class="{ active: tab === 'all' }" @click="switchTab('all')">
-          全部证书
+          {{ $t('org.tabAll') }}
         </view>
         <view class="org-tab" :class="{ active: tab === 'expiring' }" @click="switchTab('expiring')">
-          即将到期
+          {{ $t('org.tabExpiring') }}
         </view>
         <view class="org-tab" :class="{ active: tab === 'members' }" @click="switchTab('members')">
-          员工列表
+          {{ $t('org.tabMembers') }}
         </view>
       </view>
 
@@ -58,12 +58,12 @@
         <view v-for="cert in displayCerts" :key="cert.id" class="cert-item">
           <view class="cert-status-dot" :style="{ background: orgStore.statusColor(cert.status) }"></view>
           <view class="cert-info">
-            <text class="cert-type">{{ orgStore.certificateTypeLabel(cert.type) }}</text>
+            <text class="cert-type">{{ certTypeText(cert.type) }}</text>
             <text class="cert-person">{{ cert.userName || cert.userId }}</text>
           </view>
           <view class="cert-dates">
             <text class="cert-expiry" :class="cert.status">
-              {{ cert.status === 'expired' ? '已过期' : cert.status === 'expiring' ? orgStore.daysUntilExpiry(cert.expiryDate) + '天后到期' : cert.expiryDate }}
+              {{ cert.status === 'expired' ? $t('org.expired') : cert.status === 'expiring' ? $t('org.expiringInDays', { n: orgStore.daysUntilExpiry(cert.expiryDate) }) : cert.expiryDate }}
             </text>
           </view>
           <view class="cert-issuer">{{ cert.issuer }}</view>
@@ -82,31 +82,35 @@
               <view class="member-role">{{ roleLabel(m.role) }}</view>
             </view>
             <text class="member-certs">
-              {{ m.activeCertificates }} 有效 · {{ m.expiringCertificates }} 即将到期
+              {{ $t('org.memberCerts', { active: m.activeCertificates, expiring: m.expiringCertificates }) }}
             </text>
           </view>
-          <text class="member-rescue">{{ m.rescueCount }}次救援</text>
+          <text class="member-rescue">{{ $t('org.rescues', { n: m.rescueCount }) }}</text>
         </view>
       </view>
 
       <!-- Empty -->
       <view v-if="displayCerts.length === 0 && tab !== 'members'" class="org-empty">
-        <text>暂无证书记录</text>
+        <text>{{ $t('org.noCerts') }}</text>
       </view>
     </template>
 
     <view v-else class="org-empty">
-      <text>机构信息加载失败</text>
+      <text>{{ $t('org.loadFailed') }}</text>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useLocalizedNavTitle } from '@/utils/nav-title-locale'
 import { useOrgStore } from '@/stores/org'
 import { useUserStore } from '@/stores/user'
 import { onLoad } from '@dcloudio/uni-app'
 
+const { t } = useI18n()
+useLocalizedNavTitle('nav.orgDashboard')
 const orgStore = useOrgStore()
 const userStore = useUserStore()
 const tab = ref<'all' | 'expiring' | 'members'>('all')
@@ -114,7 +118,7 @@ const tab = ref<'all' | 'expiring' | 'members'>('all')
 onLoad(async (options) => {
   await userStore.loadOrgRoles()
   if (!userStore.isOrgManager) {
-    uni.showToast({ title: '无机构管理权限', icon: 'none' })
+    uni.showToast({ title: t('org.toastForbidden'), icon: 'none' })
     setTimeout(() => uni.navigateBack(), 1500)
     return
   }
@@ -143,10 +147,10 @@ function tierGradient(tier: string) {
   return map[tier] || 'linear-gradient(135deg,#6B7280,#4B5563)'
 }
 
-function roleLabel(role: string) {
-  const map: Record<string, string> = { admin: '管理员', manager: '安全主管', member: '员工' }
-  return map[role] || role
-}
+const ROLE_KEYS: Record<string,string> = { admin: 'org.role.admin', manager: 'org.role.manager', member: 'org.role.member' }
+const CERT_TYPE_KEYS: Record<string,string> = { CPR: 'org.certType.cpr', AED: 'org.certType.aed', 'First Aid': 'org.certType.firstAid', BLS: 'org.certType.bls' }
+function roleLabel(role: string) { const key = ROLE_KEYS[role]; return key ? t(key) : role }
+function certTypeText(type: string) { const key = CERT_TYPE_KEYS[type]; return key ? t(key) : type }
 </script>
 
 <style lang="scss" scoped>

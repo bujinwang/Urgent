@@ -3,8 +3,8 @@
     <view class="share-hero">
       <view class="share-back" @click="goBack">‹</view>
       <LifeSparkLogo :size="176" color-bg="var(--rescue-red)" />
-      <text class="share-hero-title">急救侠</text>
-      <text class="share-hero-sub">CPR + AED 救援网络\n有人倒下，别慌 · 跟着做就能帮</text>
+      <text class="share-hero-title">{{ $t('share.brand') }}</text>
+      <text class="share-hero-sub">{{ $t('share.heroSub') }}</text>
       <view class="share-hero-badge">
         <view class="share-badge-dot" />
         <text>{{ onlineLabel }}</text>
@@ -19,18 +19,18 @@
 
     <view class="share-cta-section">
       <view class="share-cta-btn" @click="enterApp">
-        <text class="share-cta-btn-text">立即进入救援网络</text>
+        <text class="share-cta-btn-text">{{ $t('share.cta') }}</text>
       </view>
     </view>
 
     <view class="share-enter-btn" @click="enterApp">
       <text class="share-enter-icon">🚑</text>
-      <text class="share-enter-text">进入急救侠应用</text>
-      <text class="share-enter-sub">👆 点击直达首页</text>
+      <text class="share-enter-text">{{ $t('share.enter') }}</text>
+      <text class="share-enter-sub">{{ $t('share.enterSub') }}</text>
     </view>
 
     <view class="share-features">
-      <text class="share-section-title">我们能做什么</text>
+      <text class="share-section-title">{{ $t('share.section') }}</text>
       <view class="share-features-grid">
         <view v-for="f in features" :key="f.icon" class="share-feature-card">
           <text class="share-feature-icon">{{ f.icon }}</text>
@@ -41,17 +41,19 @@
     </view>
 
     <view class="share-footer">
-      <text class="share-footer-brand">急救侠</text>
-      <text> · 公共急救响应平台</text>
+      <text class="share-footer-brand">{{ $t('share.brand') }}</text>
+      <text>{{ $t('share.footer') }}</text>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import LifeSparkLogo from '@/components/LifeSparkLogo/index.vue'
 import { useUserStore } from '@/stores/user'
 
+const { t } = useI18n()
 const userStore = useUserStore()
 
 /** 格式化大数字为带逗号和 + 的字符串 */
@@ -60,21 +62,20 @@ function fmt(n: number): string {
 }
 
 const statsItems = computed(() => [
-  { num: fmt(userStore.stats.certifiedRescuers), label: '累计志愿者' },
-  { num: String(userStore.stats.monthlyRescues), label: '本月救援' },
-  { num: fmt(userStore.stats.networkedAeds), label: 'AED覆盖' },
+  { num: fmt(userStore.stats.certifiedRescuers), label: t('share.statVolunteers') },
+  { num: String(userStore.stats.monthlyRescues), label: t('share.statMonthly') },
+  { num: fmt(userStore.stats.networkedAeds), label: t('share.statAeds') },
 ])
 
-const onlineLabel = computed(() =>
-  `附近 ${userStore.stats.onlineVolunteers} 名志愿者在线`
-)
+const onlineLabel = computed(() => t('share.online', { n: userStore.stats.onlineVolunteers }))
 
-const features = [
-  { icon: '❤', title: 'CPR指南', desc: '节拍器引导正确按压深度' },
-  { icon: '📍', title: 'AED地图', desc: '实时查找最近设备' },
-  { icon: '🔔', title: '紧急处理', desc: '一键求救志愿者响应' },
-  { icon: '📚', title: '急救图谱', desc: '常见急症处理指南' },
-]
+const FEATURE_KEYS = ['cpr', 'aed', 'emergency', 'atlas'] as const
+const FEATURE_ICONS: Record<string,string> = { cpr: '❤', aed: '📍', emergency: '🔔', atlas: '📚' }
+const features = computed(() => FEATURE_KEYS.map(key => ({
+  icon: FEATURE_ICONS[key],
+  title: t(`share.features.${key}.title`),
+  desc: t(`share.features.${key}.desc`),
+})))
 
 function enterApp() {
   uni.switchTab({ url: '/pages/home/index' })

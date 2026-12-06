@@ -532,6 +532,9 @@ export default {
     coachIndex: 'Coaches',
     coachDetail: 'Coach details',
     newsIndex: 'Rescue feed',
+    orgDashboard: 'Organization',
+    certUpload: 'Register certificate',
+    trail: 'Hiker community',
   },
 
   /** `pages/cert/index.vue` — the "Mine" tab (see zh-CN for the language-switch / freeze notes). */
@@ -683,6 +686,85 @@ export default {
   },
 
   /** `pages/media-alert/index.vue` — see zh-CN for the safety-copy note. */
+  /** `pages/org/dashboard.vue` — see zh-CN. */
+  org: {
+    loading: 'Loading...',
+    typeSchool: 'School',
+    typeCompany: 'Company',
+    statMembers: 'Members',
+    statActive: 'Valid certs',
+    statExpiring: 'Expiring',
+    statExpired: 'Expired',
+    expiringAlert: '{n} certificates expiring soon',
+    tabAll: 'All certificates',
+    tabExpiring: 'Expiring',
+    tabMembers: 'Members',
+    expired: 'Expired',
+    expiringInDays: 'Expires in {n} days',
+    memberCerts: '{active} valid · {expiring} expiring',
+    rescues: '{n} rescues',
+    noCerts: 'No certificates yet',
+    loadFailed: 'Failed to load organization info',
+    role: { admin: 'Admin', manager: 'Safety manager', member: 'Staff' },
+    certType: { cpr: 'CPR', aed: 'AED', firstAid: 'First aid', bls: 'Basic life support' },
+    toastForbidden: 'No organization admin permission',
+  },
+
+  /** `pages/share/index.vue` — see zh-CN. */
+  share: {
+    brand: 'Jiujiaxia',
+    heroSub: 'CPR + AED rescue network\nSomeone collapsed? Stay calm — follow the steps and help',
+    cta: 'Join the rescue network',
+    enter: 'Open Jiujiaxia',
+    enterSub: '👆 Tap to go to home',
+    section: 'What we offer',
+    footer: ' · Public first-aid response platform',
+    statVolunteers: 'Volunteers',
+    statMonthly: 'Rescues this month',
+    statAeds: 'AED coverage',
+    online: '{n} volunteers online nearby',
+    features: {
+      cpr: { title: 'CPR guide', desc: 'Metronome-guided compression depth' },
+      aed: { title: 'AED map', desc: 'Find the nearest device in real time' },
+      emergency: { title: 'Emergency help', desc: 'One-tap volunteer response' },
+      atlas: { title: 'First-aid atlas', desc: 'Guides for common emergencies' },
+    },
+  },
+
+  /** `pages/cert/upload.vue` — see zh-CN. */
+  certUpload: {
+    title: 'Register an existing certificate',
+    sub: 'Upload first-aid certificates you obtained elsewhere',
+    labelType: 'Certificate type *',
+    labelIssuer: 'Issuer *',
+    labelNumber: 'Certificate number',
+    labelIssue: 'Issue date',
+    labelExpiry: 'Expiry date',
+    phType: 'CPR / AED, AHA BLS, Red Cross first aider',
+    phIssuer: 'American Heart Association, Red Cross Society of China',
+    phOptional: 'Optional',
+    submit: 'Submit certificate',
+    myRecords: 'My records',
+    toastRequired: 'Please fill in type and issuer',
+    toastSubmitted: 'Submitted — pending platform review',
+    toastFailed: 'Submission failed, please retry',
+  },
+
+  /** `pages/trail/index.vue` — see zh-CN. */
+  trail: {
+    title: 'Hiker community',
+    tabHikers: 'Hikers',
+    tabEvents: 'Hikes',
+    stats: '{km}km · ↑{elev}m · {n} hikes',
+    longest: 'Longest {km}km',
+    emptyHikers: 'No hikers yet',
+    emptyEvents: 'No hikes yet',
+    organizer: '👤 {name} · {current}/{max} people',
+    join: '🤝 Join',
+    toastJoined: 'Joined',
+    diff: { easy: 'Easy', moderate: 'Moderate', hard: 'Hard' },
+  },
+
   /** `pages/coach/*` — see zh-CN. */
   coach: {
     title: 'First-aid coaches',
