@@ -33,8 +33,8 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  title: '紧急处理',
-  subtitle: '语音引导 · 召唤志愿者 · 联动 120',
+  title: '',
+  subtitle: '',
   variant: 'primary',
   showArrow: true,
   size: 'normal',
