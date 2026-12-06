@@ -1,70 +1,74 @@
 <template>
   <view class="page-wl">
-    <view class="wl-header"><text class="wl-title">🐾 动物救援</text></view>
+    <view class="wl-header"><text class="wl-title">{{ $t('wildlife.title') }}</text></view>
     <view class="wl-legal">
-      <text class="wl-legal-title">⚠️ 法律提醒</text>
-      <text class="wl-legal-text">根据《野生动物保护法》第12条，发现受伤保护动物应及时报告当地林业部门。私自捕捉、圈养、转运保护动物属违法行为。本平台仅协助上报和授权救援，不替代执法机构。</text>
+      <text class="wl-legal-title">{{ $t('wildlife.legalTitle') }}</text>
+      <text class="wl-legal-text">{{ $t('wildlife.legalText') }}</text>
     </view>
     <view class="wl-tabs">
-      <view class="wl-tab" :class="{active:tab==='wildlife'}" @click="tab='wildlife';lr()">🦅 野生动物</view>
-      <view class="wl-tab" :class="{active:tab==='pet'}" @click="tab='pet';lr()">🐱 流浪宠物</view>
-      <view class="wl-tab" :class="{active:tab==='rescue'}" @click="tab='rescue';lt()">救援任务</view>
+      <view class="wl-tab" :class="{active:tab==='wildlife'}" @click="tab='wildlife';lr()">{{ $t('wildlife.tab.wildlife') }}</view>
+      <view class="wl-tab" :class="{active:tab==='pet'}" @click="tab='pet';lr()">{{ $t('wildlife.tab.pet') }}</view>
+      <view class="wl-tab" :class="{active:tab==='rescue'}" @click="tab='rescue';lt()">{{ $t('wildlife.tab.rescue') }}</view>
     </view>
 
     <view v-if="tab!=='rescue'" class="wl-list">
       <view v-for="r in dr" :key="r.id" class="wl-card">
-        <view class="wl-card-top"><text class="wl-species">{{r.category==='pet'?'🐱':'🦅'}} {{r.species}}</text><text class="wl-status" :style="{color:r.status==='reported'?'#F59E0B':'#34D277'}">{{r.status==='reported'?'待处理':'已分配'}}</text></view>
+        <view class="wl-card-top"><text class="wl-species">{{r.category==='pet'?'🐱':'🦅'}} {{r.species}}</text><text class="wl-status" :style="{color:r.status==='reported'?'#F59E0B':'#34D277'}">{{ r.status==='reported' ? $t('wildlife.status.reported') : $t('wildlife.status.assigned') }}</text></view>
         <text class="wl-desc">{{r.description}}</text>
         <view v-if="r.photos" class="wl-photos"><image v-for="(p,i) in r.photos.split(',')" :key="i" :src="p" mode="aspectFill" class="wl-photo" @click="pv(p)"></image></view>
-        <view class="wl-meta"><text>📍 {{r.location}}</text><text>👤 {{r.userName}}</text></view>
-        <view v-if="r.status==='reported'&&r.category==='pet'" class="wl-btn" @click="cr(r)">🚑 发起救援</view>
-        <view v-else-if="r.status==='reported'&&r.category==='wildlife'" class="wl-btn-legal" @click="nc">📞 通知保护机构</view>
+        <view class="wl-meta"><text>📍 {{r.location}}</text><text>👤 {{ r.userName || $t('wildlife.volunteer') }}</text></view>
+        <view v-if="r.status==='reported'&&r.category==='pet'" class="wl-btn" @click="cr(r)">{{ $t('wildlife.startRescue') }}</view>
+        <view v-else-if="r.status==='reported'&&r.category==='wildlife'" class="wl-btn-legal" @click="nc">{{ $t('wildlife.notifyAuthority') }}</view>
       </view>
-      <view v-if="dr.length===0" class="wl-empty">暂无上报</view>
+      <view v-if="dr.length===0" class="wl-empty">{{ $t('wildlife.emptyReports') }}</view>
     </view>
 
     <view v-if="tab==='rescue'" class="wl-list">
       <view v-for="t in tasks" :key="t.id" class="wl-card">
         <view class="wl-card-top"><text class="wl-species">{{t.species}} · {{t.title}}</text><text class="wl-status" :style="{color:sc(t.status)}">{{sl(t.status)}}</text></view>
         <text class="wl-desc">{{t.description}}</text>
-        <view class="wl-meta"><text>📍 {{t.address}}</text><text>👤 {{t.leaderName}}</text><text>{{t.volunteersResponded}}/{{t.volunteersNeeded}}人</text></view>
-        <view v-if="t.status==='active'" class="wl-btn" @click="nc">🤝 应召参与（需保护机构确认）</view>
+        <view class="wl-meta"><text>📍 {{t.address}}</text><text>👤 {{t.leaderName}}</text><text>{{ $t('wildlife.volunteersCount', { a: t.volunteersResponded, b: t.volunteersNeeded }) }}</text></view>
+        <view v-if="t.status==='active'" class="wl-btn" @click="nc">{{ $t('wildlife.joinRescue') }}</view>
       </view>
-      <view v-if="tasks.length===0" class="wl-empty">暂无救援任务</view>
+      <view v-if="tasks.length===0" class="wl-empty">{{ $t('wildlife.emptyTasks') }}</view>
     </view>
 
     <view class="wl-fab" @click="showReport=true">📝</view>
 
     <div v-if="showReport" class="modal-overlay" @click.self="showReport=false">
-    <div class="modal"><h3>上报动物</h3>
-      <label>类型</label>
+    <div class="modal"><h3>{{ $t('wildlife.reportTitle') }}</h3>
+      <label>{{ $t('wildlife.typeLabel') }}</label>
       <!-- #ifdef MP-WEIXIN -->
       <picker mode="selector" class="modal-select" :range="reportCategoryLabels" :value="reportCategoryIndex" @change="onReportCategoryChange">
         <view class="modal-picker-value">{{ reportCategoryLabel }}</view>
       </picker>
       <!-- #endif -->
       <!-- #ifndef MP-WEIXIN -->
-      <select v-model="form.category"><option value="pet">🐱 流浪宠物</option><option value="wildlife">🦅 野生动物（保护机构处理）</option></select>
+      <select v-model="form.category"><option value="pet">{{ $t('wildlife.petOption') }}</option><option value="wildlife">{{ $t('wildlife.wildlifeOption') }}</option></select>
       <!-- #endif -->
-      <label>物种</label><input v-model="form.species">
-      <label>描述</label><textarea v-model="form.description"></textarea>
+      <label>{{ $t('wildlife.speciesLabel') }}</label><input v-model="form.species">
+      <label>{{ $t('wildlife.descLabel') }}</label><textarea v-model="form.description"></textarea>
       <view class="wl-gps-row">
         <text class="wl-gps-icon" :class="{ok:gpsDone}">{{gpsDone?'📍':'⏳'}}</text>
-        <text class="wl-gps-text">{{gpsDone?`GPS 定位成功 (${form.lat.toFixed(4)}, ${form.lng.toFixed(4)})`:'正在获取 GPS 位置…'}}</text>
+        <text class="wl-gps-text">{{ gpsDone ? $t('wildlife.gpsOk', { lat: form.lat.toFixed(4), lng: form.lng.toFixed(4) }) : $t('wildlife.gpsLocating') }}</text>
       </view>
-      <label>备注（详细位置描述）</label><textarea v-model="form.notes" placeholder="例如：在深圳湾公园南门入口附近的花坛边" style="min-height:60rpx"></textarea>
-      <label>照片</label>
+      <label>{{ $t('wildlife.notesLabel') }}</label><textarea v-model="form.notes" :placeholder="$t('wildlife.notesPlaceholder')" style="min-height:60rpx"></textarea>
+      <label>{{ $t('wildlife.photosLabel') }}</label>
       <view class="wl-upload-row"><image v-for="(p,i) in form.photos" :key="i" :src="p" class="wl-upload-pv" @click="rp(i)"></image><view class="wl-upload-btn" @click="tp">📷</view></view>
-      <text v-if="form.category==='wildlife'" class="wl-legal-text" style="margin-bottom:10rpx;display:block">⚠️ 野生动物上报后将由保护机构处理，请勿私自捕捉或移动</text>
-      <div class="modal-actions"><button class="btn btn-g" @click="showReport=false">取消</button><button class="btn btn-p" @click="sub">提交</button></div></div></div>
+      <text v-if="form.category==='wildlife'" class="wl-legal-text" style="margin-bottom:10rpx;display:block">{{ $t('wildlife.wildlifeWarning') }}</text>
+      <div class="modal-actions"><button class="btn btn-g" @click="showReport=false">{{ $t('wildlife.cancel') }}</button><button class="btn btn-p" @click="sub">{{ $t('wildlife.submit') }}</button></div></div></div>
   </view>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useLocalizedNavTitle } from '@/utils/nav-title-locale'
 import { useUserStore } from '@/stores/user'
 import { getLocation } from '@/utils/location'
 import { request } from '@/api'
+const { t } = useI18n()
+useLocalizedNavTitle('nav.wildlife')
 const U='/api',s=useUserStore()
 const tab=ref<'wildlife'|'pet'|'rescue'>('wildlife'),ar=ref<any[]>([]),tasks=ref<any[]>([])
 const showReport=ref(false),gpsDone=ref(false)
@@ -75,12 +79,12 @@ const formReset=()=>{form.value={category:'pet',species:'',description:'',notes:
 // Raw values are the backend contract; labels are only what the picker displays.
 const reportCategoryValues = ['pet', 'wildlife'] as const
 type ReportCategory = typeof reportCategoryValues[number]
-const reportCategoryLabels = ['🐱 流浪宠物', '🦅 野生动物（保护机构处理）'] as const
+const reportCategoryLabels = computed(() => [t('wildlife.petOption'), t('wildlife.wildlifeOption')])
 const reportCategoryIndex = computed(() => {
   const i = reportCategoryValues.indexOf(form.value.category as ReportCategory)
   return i >= 0 ? i : 0
 })
-const reportCategoryLabel = computed(() => reportCategoryLabels[reportCategoryIndex.value] || form.value.category)
+const reportCategoryLabel = computed(() => reportCategoryLabels.value[reportCategoryIndex.value] || form.value.category)
 function onReportCategoryChange(e: { detail: { value: number | string } }): void {
   const raw = Math.trunc(Number(e.detail.value))
   const idx = Number.isFinite(raw) ? Math.min(Math.max(raw, 0), reportCategoryValues.length - 1) : 0
@@ -102,7 +106,7 @@ async function lr(){
     try{
       const sa=await fetch(`${U}/animals`).then(r=>r.json())
       strays=(sa.data||[]).map((a:any)=>({
-        id:a.id, userId:a.createdBy||'', userName:'志愿者',
+        id:a.id, userId:a.createdBy||'', userName:'',
         category:'pet', species:a.species,
         description:[a.name,a.color,a.size,a.features].filter(Boolean).join(' · '),
         lat:a.lat, lng:a.lng, location:a.location, photos:a.photos||'',
@@ -114,7 +118,7 @@ async function lr(){
   }catch{}
 }
 async function lt(){try{tasks.value=(await fetch(`${U}/wildlife/rescue`).then(r=>r.json())).data||[]}catch(e){}}
-function tp(){uni.chooseImage({count:1,sizeType:['compressed'],success:async(res)=>{const p=Array.isArray(res.tempFilePaths)?res.tempFilePaths[0]:res.tempFilePaths;if(!p)return;const fs=uni.getFileSystemManager(),b64=fs.readFileSync(p,'base64'),m=p.endsWith('.png')?'image/png':'image/jpeg';try{const r=await fetch(`${U}/upload`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:`data:${m};base64,${b64}`})}).then(r=>r.json());if(r.code===0)form.value.photos.push(r.data.url)}catch(e){uni.showToast({title:'上传失败',icon:'none'})}}})}
+function tp(){uni.chooseImage({count:1,sizeType:['compressed'],success:async(res)=>{const p=Array.isArray(res.tempFilePaths)?res.tempFilePaths[0]:res.tempFilePaths;if(!p)return;const fs=uni.getFileSystemManager(),b64=fs.readFileSync(p,'base64'),m=p.endsWith('.png')?'image/png':'image/jpeg';try{const r=await fetch(`${U}/upload`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:`data:${m};base64,${b64}`})}).then(r=>r.json());if(r.code===0)form.value.photos.push(r.data.url)}catch(e){uni.showToast({title:t('wildlife.toastUploadFailed'),icon:'none'})}}})}
 function rp(i:number){form.value.photos.splice(i,1)}
 function pv(url:string){uni.previewImage({urls:[url]})}
 // ★ 安全收敛：`/wildlife/report` 现要求登录，上报人身份由服务端从令牌派生
@@ -127,9 +131,9 @@ async function sub(){
       location:f.notes,lat:f.lat,lng:f.lng,photos:f.photos.join(','),
     }})
   } catch (e:any) {
-    uni.showToast({title:e?.message||'上报失败',icon:'none'});return
+    uni.showToast({title:e?.message||t('wildlife.toastReportFailed'),icon:'none'});return
   }
-  uni.showToast({title:'已上报',icon:'success'})
+  uni.showToast({title:t('wildlife.toastReported'),icon:'success'})
   showReport.value=false
   formReset()
   lr()
@@ -139,15 +143,15 @@ async function sub(){
 async function cr(r:any){
   try {
     await request({ url: '/wildlife/rescue', method: 'POST', data: {
-      title:`${r.species}救助`,species:r.species,description:r.description,
+      title:t('wildlife.rescueTaskTitle',{species:r.species}),species:r.species,description:r.description,
       address:r.location,lat:r.lat,lng:r.lng,reportId:r.id,
     }})
-  } catch (e:any) { uni.showToast({title:e?.message||'发起失败',icon:'none'});return }
+  } catch (e:any) { uni.showToast({title:e?.message||t('wildlife.toastRescueFailed'),icon:'none'});return }
   lr();lt()
 }
-async function nc(){uni.showModal({title:'通知保护机构',content:'请拨打当地林业部门电话。\n\n深圳市野生动植物保护管理处：0755-xxxxxxx',showCancel:false,confirmText:'知道了'})}
+async function nc(){uni.showModal({title:t('wildlife.authorityModalTitle'),content:t('wildlife.authorityModalContent'),showCancel:false,confirmText:t('wildlife.authorityModalOk')})}
 function sc(s:string){return{pending:'#F59E0B',active:'#34D277',completed:'#8E8E8E'}[s]||'#6B7280'}
-function sl(s:string){return{pending:'待审批',active:'进行中',completed:'已完成'}[s]||s}
+function sl(s:string){const map:Record<string,string>={pending:'wildlife.taskStatus.pending',active:'wildlife.taskStatus.active',completed:'wildlife.taskStatus.completed'};const key=map[s];return key?t(key):s}
 onMounted(lr)
 </script>
 

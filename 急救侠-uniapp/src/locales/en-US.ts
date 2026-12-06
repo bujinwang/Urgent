@@ -524,6 +524,7 @@ export default {
     serviceCert: 'My service certificates',
     video: 'Videos',
     animals: 'Animal records',
+    wildlife: 'Animal rescue',
   },
 
   /** `pages/cert/index.vue` — the "Mine" tab (see zh-CN for the language-switch / freeze notes). */
@@ -675,6 +676,45 @@ export default {
   },
 
   /** `pages/media-alert/index.vue` — see zh-CN for the safety-copy note. */
+  /** `pages/wildlife/index.vue` — see zh-CN for the legal-text / no-fake-hotline notes. */
+  wildlife: {
+    title: '🐾 Animal rescue',
+    legalTitle: '⚠️ Legal notice',
+    legalText: 'Under Article 12 of the Wildlife Protection Law, injured protected animals must be reported to the local forestry authority promptly. Capturing, keeping or transporting protected animals privately is illegal. This platform only assists with reporting and authorized rescue; it does not replace law enforcement.',
+    tab: { wildlife: '🦅 Wildlife', pet: '🐱 Stray pets', rescue: 'Rescue tasks' },
+    status: { reported: 'Pending', assigned: 'Assigned' },
+    emptyReports: 'No reports yet',
+    emptyTasks: 'No rescue tasks yet',
+    startRescue: '🚑 Start rescue',
+    notifyAuthority: '📞 Notify authority',
+    joinRescue: '🤝 Join rescue (needs authority approval)',
+    volunteersCount: '{a}/{b} people',
+    volunteer: 'Volunteer',
+    reportTitle: 'Report an animal',
+    typeLabel: 'Type',
+    speciesLabel: 'Species',
+    descLabel: 'Description',
+    notesLabel: 'Notes (detailed location)',
+    notesPlaceholder: 'e.g. by the flower bed near the south gate of Shenzhen Bay Park',
+    photosLabel: 'Photos',
+    cancel: 'Cancel',
+    submit: 'Submit',
+    gpsOk: 'GPS located ({lat}, {lng})',
+    gpsLocating: 'Getting GPS location…',
+    petOption: '🐱 Stray pet',
+    wildlifeOption: '🦅 Wildlife (handled by authority)',
+    wildlifeWarning: '⚠️ Wildlife reports are handled by the protection authority — do not capture or move the animal yourself',
+    taskStatus: { pending: 'Pending approval', active: 'In progress', completed: 'Completed' },
+    toastUploadFailed: 'Upload failed',
+    toastReportFailed: 'Report failed',
+    toastReported: 'Reported',
+    toastRescueFailed: 'Failed to start rescue',
+    authorityModalTitle: 'Notify the authority',
+    authorityModalContent: 'Call your local forestry authority (you can look up the number via directory assistance).\n\nThis platform does not place calls and does not replace law enforcement.',
+    authorityModalOk: 'Got it',
+    rescueTaskTitle: 'Rescue: {species}',
+  },
+
   /** `pages/animals/index.vue` — see zh-CN. */
   animals: {
     title: 'Animal records',

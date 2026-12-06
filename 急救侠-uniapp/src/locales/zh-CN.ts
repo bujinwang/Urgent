@@ -683,6 +683,7 @@ export default {
     serviceCert: '我的服务证明',
     video: '视频号',
     animals: '动物档案',
+    wildlife: '动物救援',
   },
 
   /**
@@ -871,6 +872,46 @@ export default {
    * 与页首「演习模式 · 不会真实发送给 120」自相矛盾，且会让人误以为 120 已收到。
    * 现统一为「仅上传至平台，不会发送给 120」并显式提示拨打 120。
    */
+  /** `pages/wildlife/index.vue` —— 动物救援上报 / 保护机构提醒 / 救援任务。 */
+  wildlife: {
+    title: '🐾 动物救援',
+    legalTitle: '⚠️ 法律提醒',
+    legalText: '根据《野生动物保护法》第12条，发现受伤保护动物应及时报告当地林业部门。私自捕捉、圈养、转运保护动物属违法行为。本平台仅协助上报和授权救援，不替代执法机构。',
+    tab: { wildlife: '🦅 野生动物', pet: '🐱 流浪宠物', rescue: '救援任务' },
+    status: { reported: '待处理', assigned: '已分配' },
+    emptyReports: '暂无上报',
+    emptyTasks: '暂无救援任务',
+    startRescue: '🚑 发起救援',
+    notifyAuthority: '📞 通知保护机构',
+    joinRescue: '🤝 应召参与（需保护机构确认）',
+    volunteersCount: '{a}/{b} 人',
+    volunteer: '志愿者',
+    reportTitle: '上报动物',
+    typeLabel: '类型',
+    speciesLabel: '物种',
+    descLabel: '描述',
+    notesLabel: '备注（详细位置描述）',
+    notesPlaceholder: '例如：在深圳湾公园南门入口附近的花坛边',
+    photosLabel: '照片',
+    cancel: '取消',
+    submit: '提交',
+    gpsOk: 'GPS 定位成功 ({lat}, {lng})',
+    gpsLocating: '正在获取 GPS 位置…',
+    petOption: '🐱 流浪宠物',
+    wildlifeOption: '🦅 野生动物（保护机构处理）',
+    wildlifeWarning: '⚠️ 野生动物上报后将由保护机构处理，请勿私自捕捉或移动',
+    taskStatus: { pending: '待审批', active: '进行中', completed: '已完成' },
+    toastUploadFailed: '上传失败',
+    toastReportFailed: '上报失败',
+    toastReported: '已上报',
+    toastRescueFailed: '发起失败',
+    authorityModalTitle: '通知保护机构',
+    /** 不展示假号码（占位符 0755-xxxxxxx 会让人真的去拨）。 */
+    authorityModalContent: '请拨打当地林业部门电话（可通过 114 查询）。\n\n本平台不代拨，也不替代执法机构。',
+    authorityModalOk: '知道了',
+    rescueTaskTitle: '{species}救助',
+  },
+
   /** `pages/animals/index.vue` —— 流浪动物档案 / 照料 / 健康记录。 */
   animals: {
     title: '动物档案',

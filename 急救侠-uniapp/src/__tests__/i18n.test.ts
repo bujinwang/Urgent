@@ -178,6 +178,7 @@ describe('静态扫描：范围清单内不得出现未定义 / 裸 key', () => 
     'src/pages/mission/arrived.vue',
     'src/pages/video/index.vue',
     'src/pages/animals/index.vue',
+    'src/pages/wildlife/index.vue',
     'src/pages/guide/index.vue',
     'src/pages/aed/index.vue',
     'src/pages/aed/detail.vue',
