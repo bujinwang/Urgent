@@ -529,6 +529,9 @@ export default {
     community: 'Community',
     records: 'Rescue records',
     volunteer: 'Leaderboard',
+    coachIndex: 'Coaches',
+    coachDetail: 'Coach details',
+    newsIndex: 'Rescue feed',
   },
 
   /** `pages/cert/index.vue` — the "Mine" tab (see zh-CN for the language-switch / freeze notes). */
@@ -680,6 +683,57 @@ export default {
   },
 
   /** `pages/media-alert/index.vue` — see zh-CN for the safety-copy note. */
+  /** `pages/coach/*` — see zh-CN. */
+  coach: {
+    title: 'First-aid coaches',
+    sub: 'Find the right coach and sharpen your skills',
+    statCertified: 'Certified coaches',
+    statAvailable: 'Available',
+    loading: 'Loading...',
+    busy: 'Unavailable',
+    rescues: '{n} rescues',
+    trainees: '{n} trainees',
+    empty: 'No coaches available right now',
+    notFound: 'Coach not found',
+    responder: '{tier} · Responder',
+    available: '● Available',
+    unavailable: '● Unavailable',
+    joined: 'Rescues joined',
+    trained: 'Trainees',
+    points: 'Points',
+    bio: 'About',
+    expertise: 'Specialties',
+    certs: 'Certifications',
+    apply: '📩 Request training',
+    tier: { gold: 'Gold', silver: 'Silver', bronze: 'Bronze', diamond: 'Diamond' },
+    spec: { cpr: 'CPR', aed: 'AED', firstAid: 'First aid basics', trauma: 'Trauma care', response: 'Emergency response' },
+  },
+
+  /** `pages/news/*` — see zh-CN. */
+  news: {
+    title: 'Rescue feed',
+    location: 'Shenzhen · Nanshan',
+    nearbyCount: '{n} nearby updates',
+    liveNow: 'Live rescue · {duration}',
+    liveBadge: 'LIVE',
+    you: 'You',
+    responders: '👥 {n} responding',
+    photoCount: '{n} photos',
+    badgeRescues: '{badge} · {n} rescues',
+    detailTitle: 'Story',
+    notFound: 'Content not found',
+    notFoundSub: 'This story may have been removed or the link is invalid',
+    back: 'Back to list',
+    type: { video: 'Video', photo: 'Gallery', article: 'Story' },
+    badgeVolunteer: '{badge} volunteer',
+    articleFallback: 'This is a news report about a first-aid rescue. {excerpt} Tags: {tags}. Follow Jiujiaxia for more.',
+    tagSep: ', ',
+    caseEntry: 'View rescue details',
+    caseEntrySub: 'Full timeline · participants',
+    distance: '{n} km away',
+    cat: { recommend: 'For you', video: 'Video', nearby: 'Nearby', volunteer: 'Volunteers' },
+  },
+
   /** `pages/volunteer/index.vue` — see zh-CN. */
   volunteer: {
     rankLabel: '{tier} · Rank #{rank}',

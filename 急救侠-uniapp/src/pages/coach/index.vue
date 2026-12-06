@@ -2,23 +2,23 @@
   <view class="page-coach">
     <!-- Header -->
     <view class="coach-header">
-      <text class="coach-header-title">急救教练</text>
-      <text class="coach-header-sub">找到合适的教练，提升急救技能</text>
+      <text class="coach-header-title">{{ $t('coach.title') }}</text>
+      <text class="coach-header-sub">{{ $t('coach.sub') }}</text>
       <view class="coach-stats-row">
         <view class="coach-stat">
           <text class="coach-stat-num">{{ coachStore.list.length }}</text>
-          <text class="coach-stat-lbl">认证教练</text>
+          <text class="coach-stat-lbl">{{ $t('coach.statCertified') }}</text>
         </view>
         <view class="coach-stat">
           <text class="coach-stat-num">{{ coachStore.availableCoaches.length }}</text>
-          <text class="coach-stat-lbl">可预约</text>
+          <text class="coach-stat-lbl">{{ $t('coach.statAvailable') }}</text>
         </view>
       </view>
     </view>
 
     <!-- Coach List -->
     <view v-if="coachStore.loading" class="coach-loading">
-      <text>加载中...</text>
+      <text>{{ $t('coach.loading') }}</text>
     </view>
     <view v-else class="coach-list">
       <view
@@ -36,22 +36,22 @@
             <view class="coach-name-row">
               <text class="coach-name">{{ coach.name }}</text>
               <view class="coach-tier" :style="{ background: coachStore.tierColor(coach.tier) }">
-                {{ coachStore.tierLabel(coach.tier) }}
+                {{ tierText(coach.tier) }}
               </view>
-              <view v-if="!coach.available" class="coach-busy-badge">暂不可约</view>
+              <view v-if="!coach.available" class="coach-busy-badge">{{ $t('coach.busy') }}</view>
             </view>
             <text class="coach-city">{{ coach.city }}</text>
             <view class="coach-stats">
-              <text class="coach-stat-text">{{ coach.rescueCount }} 次救援</text>
+              <text class="coach-stat-text">{{ $t('coach.rescues', { n: coach.rescueCount }) }}</text>
               <text class="coach-stat-text">·</text>
-              <text class="coach-stat-text">{{ coach.traineeCount }} 位学员</text>
+              <text class="coach-stat-text">{{ $t('coach.trainees', { n: coach.traineeCount }) }}</text>
             </view>
           </view>
         </view>
         <!-- Specialties -->
         <view class="coach-tags">
           <view v-for="s in coach.specialties" :key="s" class="coach-tag">
-            {{ coachStore.specialtyLabel(s) }}
+            {{ specText(s) }}
           </view>
         </view>
       </view>
@@ -59,20 +59,29 @@
 
     <!-- Empty state -->
     <view v-if="!coachStore.loading && coachStore.list.length === 0" class="coach-empty">
-      <text>暂无可用的急救教练</text>
+      <text>{{ $t('coach.empty') }}</text>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
 import { onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useLocalizedNavTitle } from '@/utils/nav-title-locale'
 import { useCoachStore } from '@/stores/coach'
 
+const { t } = useI18n()
+useLocalizedNavTitle('nav.coachIndex')
 const coachStore = useCoachStore()
 
 onMounted(() => {
   coachStore.loadList()
 })
+
+const TIER_KEYS: Record<string,string> = { gold:'coach.tier.gold', silver:'coach.tier.silver', bronze:'coach.tier.bronze', diamond:'coach.tier.diamond' }
+const SPEC_KEYS: Record<string,string> = { CPR:'coach.spec.cpr', AED:'coach.spec.aed', 'First Aid':'coach.spec.firstAid', 'Trauma Care':'coach.spec.trauma', 'Emergency Response':'coach.spec.response' }
+function tierText(tier: string) { const key = TIER_KEYS[tier]; return key ? t(key) : tier }
+function specText(s: string) { const key = SPEC_KEYS[s]; return key ? t(key) : s }
 
 function tierGradient(tier: string) {
   const colors: Record<string, string> = {

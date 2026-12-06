@@ -2,12 +2,12 @@
   <view class="page-coach-detail">
     <!-- Loading -->
     <view v-if="coachStore.loading" class="detail-loading">
-      <text>加载中...</text>
+      <text>{{ $t('coach.loading') }}</text>
     </view>
 
     <!-- Not found -->
     <view v-else-if="!coachStore.detail" class="detail-empty">
-      <text>教练信息不存在</text>
+      <text>{{ $t('coach.notFound') }}</text>
     </view>
 
     <!-- Detail -->
@@ -19,13 +19,13 @@
         <text class="detail-name">{{ coachStore.detail.name }}</text>
         <view class="detail-tier-row">
           <view class="detail-tier-badge" :style="{ background: coachStore.tierColor(coachStore.detail.tier) }">
-            {{ coachStore.tierLabel(coachStore.detail.tier) }} 急救侠
+            {{ $t('coach.responder', { tier: tierText(coachStore.detail.tier) }) }}
           </view>
           <view v-if="coachStore.detail.available" class="detail-available">
-            ● 可预约
+            {{ $t('coach.available') }}
           </view>
           <view v-else class="detail-unavailable">
-            ● 暂不可约
+            {{ $t('coach.unavailable') }}
           </view>
         </view>
         <text class="detail-city">{{ coachStore.detail.city }}</text>
@@ -35,37 +35,37 @@
       <view class="detail-stats">
         <view class="detail-stat">
           <text class="detail-stat-num">{{ coachStore.detail.rescueCount }}</text>
-          <text class="detail-stat-lbl">参与救援</text>
+          <text class="detail-stat-lbl">{{ $t('coach.joined') }}</text>
         </view>
         <view class="detail-stat">
           <text class="detail-stat-num">{{ coachStore.detail.traineeCount }}</text>
-          <text class="detail-stat-lbl">培训学员</text>
+          <text class="detail-stat-lbl">{{ $t('coach.trained') }}</text>
         </view>
         <view class="detail-stat">
           <text class="detail-stat-num">{{ coachStore.detail.points }}</text>
-          <text class="detail-stat-lbl">积分</text>
+          <text class="detail-stat-lbl">{{ $t('coach.points') }}</text>
         </view>
       </view>
 
       <!-- Bio -->
       <view class="detail-section">
-        <text class="detail-section-title">个人简介</text>
+        <text class="detail-section-title">{{ $t('coach.bio') }}</text>
         <text class="detail-bio">{{ coachStore.detail.bio }}</text>
       </view>
 
       <!-- Specialties -->
       <view class="detail-section">
-        <text class="detail-section-title">培训专长</text>
+        <text class="detail-section-title">{{ $t('coach.expertise') }}</text>
         <view class="detail-tags">
           <view v-for="s in coachStore.detail.specialties" :key="s" class="detail-tag">
-            {{ coachStore.specialtyLabel(s) }}
+            {{ specText(s) }}
           </view>
         </view>
       </view>
 
       <!-- Certifications -->
       <view class="detail-section">
-        <text class="detail-section-title">资质认证</text>
+        <text class="detail-section-title">{{ $t('coach.certs') }}</text>
         <view class="detail-certs">
           <view v-for="c in coachStore.detail.certifications" :key="c" class="detail-cert-item">
             <view class="cert-dot"></view>
@@ -77,7 +77,7 @@
       <!-- CTA -->
       <view class="detail-cta">
         <view class="detail-btn" :class="{ disabled: !coachStore.detail.available }">
-          <text>📩 申请培训</text>
+          <text>{{ $t('coach.apply') }}</text>
         </view>
       </view>
     </template>
@@ -85,11 +85,19 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useLocalizedNavTitle } from '@/utils/nav-title-locale'
 import { useCoachStore } from '@/stores/coach'
 import { onLoad } from '@dcloudio/uni-app'
 
+const { t } = useI18n()
+useLocalizedNavTitle('nav.coachDetail')
 const coachStore = useCoachStore()
+
+const TIER_KEYS: Record<string,string> = { gold:'coach.tier.gold', silver:'coach.tier.silver', bronze:'coach.tier.bronze', diamond:'coach.tier.diamond' }
+const SPEC_KEYS: Record<string,string> = { CPR:'coach.spec.cpr', AED:'coach.spec.aed', 'First Aid':'coach.spec.firstAid', 'Trauma Care':'coach.spec.trauma', 'Emergency Response':'coach.spec.response' }
+function tierText(tier: string) { const key = TIER_KEYS[tier]; return key ? t(key) : tier }
+function specText(s: string) { const key = SPEC_KEYS[s]; return key ? t(key) : s }
 
 onLoad((options) => {
   const id = (options as any)?.id

@@ -3,8 +3,8 @@
     <!-- 定位提示 -->
     <view class="feed-location-bar">
       <text class="feed-loc-icon">📍</text>
-      <text class="feed-loc-text">深圳 · 南山区</text>
-      <text class="feed-loc-sub">附近 3 条救援动态</text>
+      <text class="feed-loc-text">{{ $t('news.location') }}</text>
+      <text class="feed-loc-sub">{{ $t('news.nearbyCount', { n: displayItems.length }) }}</text>
     </view>
 
     <!-- 分类 Tab -->
@@ -15,7 +15,7 @@
         class="feed-tab"
         :class="{ active: store.activeCategory === cat.id }"
         @click="store.setCategory(cat.id)"
-      >{{ cat.label }}</view>
+      >{{ catText(cat.id) }}</view>
     </scroll-view>
 
     <!-- 信息流 -->
@@ -25,18 +25,18 @@
         <view class="feed-live-pulse" />
         <view class="feed-live-header">
           <view class="feed-live-dot" />
-          <text class="feed-live-label">正在救援 · {{ liveItem.liveStats?.duration }}</text>
-          <view class="feed-live-badge">直播</view>
+          <text class="feed-live-label">{{ $t('news.liveNow', { duration: liveItem.liveStats?.duration }) }}</text>
+          <view class="feed-live-badge">{{ $t('news.liveBadge') }}</view>
         </view>
         <text class="feed-live-title">{{ liveItem.title }}</text>
         <text class="feed-live-excerpt">{{ liveItem.excerpt }}</text>
         <view class="feed-live-map-preview">
           <view class="feed-live-map-grid" />
-          <view class="feed-live-map-pin user">你</view>
+          <view class="feed-live-map-pin user">{{ $t('news.you') }}</view>
           <view class="feed-live-map-pin sos">SOS</view>
         </view>
         <view class="feed-live-stats">
-          <text>👥 {{ liveItem.liveStats?.volunteers }} 人响应</text>
+          <text>{{ $t('news.responders', { n: liveItem.liveStats?.volunteers }) }}</text>
           <text>📍 {{ liveItem.location.name }}</text>
         </view>
       </view>
@@ -85,7 +85,7 @@
               class="feed-photo-item"
             />
           </scroll-view>
-          <view class="feed-photo-count">{{ item.photos?.length }} 图</view>
+          <view class="feed-photo-count">{{ $t('news.photoCount', { n: item.photos?.length }) }}</view>
           <view class="feed-card-body">
             <text class="feed-card-title">{{ item.title }}</text>
             <text class="feed-card-excerpt">{{ item.excerpt }}</text>
@@ -139,7 +139,7 @@
             <view class="feed-story-overlay">
               <view class="feed-story-avatar">{{ item.author?.avatar }}</view>
               <text class="feed-story-name">{{ item.author?.name }}</text>
-              <text class="feed-story-badge">{{ item.author?.badge }} · {{ item.author?.rescueCount }} 次救援</text>
+              <text class="feed-story-badge">{{ $t('news.badgeRescues', { badge: item.author?.badge, n: item.author?.rescueCount }) }}</text>
             </view>
           </view>
           <view class="feed-card-body">
@@ -180,8 +180,15 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useLocalizedNavTitle } from '@/utils/nav-title-locale'
 import { useNewsStore } from '@/stores/news'
 import type { NewsItem } from '@/api/news'
+
+const { t } = useI18n()
+useLocalizedNavTitle('nav.newsIndex')
+const CAT_KEYS: Record<string,string> = { recommend:'news.cat.recommend', video:'news.cat.video', nearby:'news.cat.nearby', volunteer:'news.cat.volunteer' }
+function catText(id: string): string { const key = CAT_KEYS[id]; return key ? t(key) : id }
 
 const store = useNewsStore()
 

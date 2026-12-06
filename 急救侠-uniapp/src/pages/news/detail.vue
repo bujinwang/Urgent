@@ -6,13 +6,13 @@
   <view v-else-if="notFound" class="page-news-detail not-found-page">
     <view class="detail-topbar">
       <view class="detail-back" @click="goBack">‹</view>
-      <text class="detail-topbar-title">资讯详情</text>
+      <text class="detail-topbar-title">{{ $t('news.detailTitle') }}</text>
     </view>
     <view class="not-found-body">
       <view class="not-found-icon">📰</view>
-      <text class="not-found-title">内容未找到</text>
-      <text class="not-found-sub">该资讯可能已被删除或链接无效</text>
-      <view class="not-found-btn" @click="goBack">返回列表</view>
+      <text class="not-found-title">{{ $t('news.notFound') }}</text>
+      <text class="not-found-sub">{{ $t('news.notFoundSub') }}</text>
+      <view class="not-found-btn" @click="goBack">{{ $t('news.back') }}</view>
     </view>
   </view>
 
@@ -21,7 +21,7 @@
     <!-- 顶栏 -->
     <view class="detail-topbar">
       <view class="detail-back" @click="goBack">‹</view>
-      <text class="detail-topbar-title">{{ item.type === 'video' ? '视频' : item.type === 'photo' ? '图集' : '资讯' }}</text>
+      <text class="detail-topbar-title">{{ typeLabel(item.type) }}</text>
     </view>
 
     <!-- 视频播放区 -->
@@ -62,7 +62,7 @@
         <view class="detail-story-avatar-wrap">
           <view class="detail-story-avatar-lg">{{ item.author.avatar }}</view>
           <text class="detail-story-name-lg">{{ item.author.name }}</text>
-          <text class="detail-story-badge-lg">{{ item.author.badge }} · {{ item.author.rescueCount }} 次救援</text>
+          <text class="detail-story-badge-lg">{{ $t('news.badgeRescues', { badge: item.author.badge, n: item.author.rescueCount }) }}</text>
         </view>
       </view>
 
@@ -74,7 +74,7 @@
           <view class="detail-author-avatar" :class="{ volunteer: item.author.isVolunteer }">{{ item.author.avatar }}</view>
           <view>
             <text class="detail-author-name">{{ item.author.name }}</text>
-            <text class="detail-author-badge-sm" v-if="item.author.badge">{{ item.author.badge }}志愿者</text>
+            <text class="detail-author-badge-sm" v-if="item.author.badge">{{ $t('news.badgeVolunteer', { badge: item.author.badge }) }}</text>
           </view>
         </view>
         <text class="detail-time">{{ item.time }}</text>
@@ -88,15 +88,15 @@
       <!-- 正文 -->
       <text class="detail-content">{{ item.excerpt }}</text>
       <text v-if="item.body" class="detail-content-full">{{ item.body }}</text>
-      <text v-else class="detail-content-full">这是一篇关于急救救援的新闻报道。{{ item.excerpt }} 标签：{{ item.tags.join('、') }}。更多详情请关注急救侠后续报道。</text>
+      <text v-else class="detail-content-full">{{ $t('news.articleFallback', { excerpt: item.excerpt, tags: item.tags.join($t('news.tagSep')) }) }}</text>
 
       <!-- 救援案例入口：当新闻关联了救援案例时显示 -->
-      <view v-if="item.caseId && item.tags.includes('成功案例')" class="detail-case-entry" @click="goCaseDetail">
+      <view v-if="item.caseId && item.tags.includes('\u6210\u529f\u6848\u4f8b')" class="detail-case-entry" @click="goCaseDetail">
         <view class="detail-case-entry-left">
           <text class="detail-case-entry-icon">📋</text>
           <view>
-            <text class="detail-case-entry-title">查看救援详情</text>
-            <text class="detail-case-entry-sub">完整时间线 · 参与者信息</text>
+            <text class="detail-case-entry-title">{{ $t('news.caseEntry') }}</text>
+            <text class="detail-case-entry-sub">{{ $t('news.caseEntrySub') }}</text>
           </view>
         </view>
         <text class="detail-case-entry-arrow">→</text>
@@ -107,7 +107,7 @@
         <text class="detail-loc-icon">📍</text>
         <view>
           <text class="detail-loc-name">{{ item.location.name }}</text>
-          <text class="detail-loc-sub" v-if="item.location.distance">距您 {{ item.location.distance }} km</text>
+          <text class="detail-loc-sub" v-if="item.location.distance">{{ $t('news.distance', { n: item.location.distance }) }}</text>
         </view>
         <text class="detail-loc-arrow">→</text>
       </view>
@@ -129,9 +129,18 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref, onMounted } from 'vue'
 import { fetchNewsById } from '@/api/news'
 import type { NewsItem } from '@/api/news'
+
+const { t } = useI18n()
+
+function typeLabel(type: string): string {
+  if (type === 'video') return t('news.type.video')
+  if (type === 'photo') return t('news.type.photo')
+  return t('news.type.article')
+}
 
 const item = ref<NewsItem | null>(null)
 const loading = ref(true)

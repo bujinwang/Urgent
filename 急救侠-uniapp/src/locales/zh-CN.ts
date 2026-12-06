@@ -688,6 +688,9 @@ export default {
     community: '社区',
     records: '救援记录',
     volunteer: '排行榜',
+    coachIndex: '急救教练',
+    coachDetail: '教练详情',
+    newsIndex: '救援动态',
   },
 
   /**
@@ -876,6 +879,57 @@ export default {
    * 与页首「演习模式 · 不会真实发送给 120」自相矛盾，且会让人误以为 120 已收到。
    * 现统一为「仅上传至平台，不会发送给 120」并显式提示拨打 120。
    */
+  /** `pages/coach/*` —— 急救教练列表 / 详情。 */
+  coach: {
+    title: '急救教练',
+    sub: '找到合适的教练，提升急救技能',
+    statCertified: '认证教练',
+    statAvailable: '可预约',
+    loading: '加载中...',
+    busy: '暂不可约',
+    rescues: '{n} 次救援',
+    trainees: '{n} 位学员',
+    empty: '暂无可用的急救教练',
+    notFound: '教练信息不存在',
+    responder: '{tier} · 急救侠',
+    available: '● 可预约',
+    unavailable: '● 暂不可约',
+    joined: '参与救援',
+    trained: '培训学员',
+    points: '积分',
+    bio: '个人简介',
+    expertise: '培训专长',
+    certs: '资质认证',
+    apply: '📩 申请培训',
+    tier: { gold: '金牌', silver: '银牌', bronze: '铜牌', diamond: '钻石' },
+    spec: { cpr: '心肺复苏', aed: 'AED操作', firstAid: '急救基础', trauma: '创伤护理', response: '应急响应' },
+  },
+
+  /** `pages/news/*` —— 救援动态列表 / 资讯详情。 */
+  news: {
+    title: '救援动态',
+    location: '深圳 · 南山区',
+    nearbyCount: '附近 {n} 条救援动态',
+    liveNow: '正在救援 · {duration}',
+    liveBadge: '直播',
+    you: '你',
+    responders: '👥 {n} 人响应',
+    photoCount: '{n} 图',
+    badgeRescues: '{badge} · {n} 次救援',
+    detailTitle: '资讯详情',
+    notFound: '内容未找到',
+    notFoundSub: '该资讯可能已被删除或链接无效',
+    back: '返回列表',
+    type: { video: '视频', photo: '图集', article: '资讯' },
+    badgeVolunteer: '{badge}志愿者',
+    articleFallback: '这是一篇关于急救救援的新闻报道。{excerpt} 标签：{tags}。更多详情请关注急救侠后续报道。',
+    tagSep: '、',
+    caseEntry: '查看救援详情',
+    caseEntrySub: '完整时间线 · 参与者信息',
+    distance: '距您 {n} km',
+    cat: { recommend: '推荐', video: '视频', nearby: '附近', volunteer: '志愿者' },
+  },
+
   /** `pages/volunteer/index.vue` —— 排行榜 / 勋章 / 我的 AED 探索。 */
   volunteer: {
     rankLabel: '{tier} · 排名 #{rank}',
