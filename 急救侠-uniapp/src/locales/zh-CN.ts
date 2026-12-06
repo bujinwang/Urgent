@@ -682,6 +682,7 @@ export default {
     hours: '我的服务时长',
     serviceCert: '我的服务证明',
     video: '视频号',
+    animals: '动物档案',
   },
 
   /**
@@ -870,6 +871,40 @@ export default {
    * 与页首「演习模式 · 不会真实发送给 120」自相矛盾，且会让人误以为 120 已收到。
    * 现统一为「仅上传至平台，不会发送给 120」并显式提示拨打 120。
    */
+  /** `pages/animals/index.vue` —— 流浪动物档案 / 照料 / 健康记录。 */
+  animals: {
+    title: '动物档案',
+    sub: '流浪猫狗信息 · 照料记录 · 健康检查',
+    empty: '暂无动物档案',
+    needsCare: '需照料',
+    addTitle: '登记动物',
+    phSpecies: '物种 * (猫/狗/其他)',
+    phName: '名字 (选填)',
+    phColor: '颜色',
+    phSize: '体型 (小/中/大)',
+    phFeatures: '特征 (花纹/项圈/伤情)',
+    phLocation: '发现地点',
+    submit: '提交',
+    careRecords: '照料记录',
+    healthChecks: '健康检查',
+    noCare: '暂无照料记录',
+    noHealth: '暂无健康记录',
+    recordCare: '记录照料',
+    recordHealth: '记录健康',
+    phCareType: '类型 (feeding/check/other)',
+    phCheckType: '检查类型',
+    phDesc: '描述',
+    phVet: '兽医姓名 (选填)',
+    volunteer: '志愿者',
+    care: { feeding: '🍽️ 喂食', check: '👀 查看', rescue: '🚑 救助', fallback: '照料' },
+    toastSpeciesRequired: '请填写物种',
+    toastCreated: '已登记',
+    toastCreateFailed: '登记失败，请重试',
+    toastDescRequired: '请填写描述',
+    toastLogged: '已记录',
+    toastLogFailed: '记录失败，请重试',
+  },
+
   /** `pages/video/index.vue` —— 视频号（列表 / 发布 / 全屏播放 / 评论）。 */
   video: {
     empty: '暂无视频',

@@ -523,6 +523,7 @@ export default {
     hours: 'My service hours',
     serviceCert: 'My service certificates',
     video: 'Videos',
+    animals: 'Animal records',
   },
 
   /** `pages/cert/index.vue` — the "Mine" tab (see zh-CN for the language-switch / freeze notes). */
@@ -674,6 +675,40 @@ export default {
   },
 
   /** `pages/media-alert/index.vue` — see zh-CN for the safety-copy note. */
+  /** `pages/animals/index.vue` — see zh-CN. */
+  animals: {
+    title: 'Animal records',
+    sub: 'Stray cats & dogs · care logs · health checks',
+    empty: 'No animal records yet',
+    needsCare: 'Needs care',
+    addTitle: 'Register animal',
+    phSpecies: 'Species * (cat/dog/other)',
+    phName: 'Name (optional)',
+    phColor: 'Color',
+    phSize: 'Size (small/medium/large)',
+    phFeatures: 'Features (markings/collar/injury)',
+    phLocation: 'Found location',
+    submit: 'Submit',
+    careRecords: 'Care logs',
+    healthChecks: 'Health checks',
+    noCare: 'No care logs yet',
+    noHealth: 'No health records yet',
+    recordCare: 'Log care',
+    recordHealth: 'Log health',
+    phCareType: 'Type (feeding/check/other)',
+    phCheckType: 'Check type',
+    phDesc: 'Description',
+    phVet: 'Vet name (optional)',
+    volunteer: 'Volunteer',
+    care: { feeding: '🍽️ Feeding', check: '👀 Check', rescue: '🚑 Rescue', fallback: 'Care' },
+    toastSpeciesRequired: 'Please enter the species',
+    toastCreated: 'Registered',
+    toastCreateFailed: 'Registration failed, please retry',
+    toastDescRequired: 'Please enter a description',
+    toastLogged: 'Logged',
+    toastLogFailed: 'Failed to log, please retry',
+  },
+
   /** `pages/video/index.vue` — see zh-CN. */
   video: {
     empty: 'No videos yet',

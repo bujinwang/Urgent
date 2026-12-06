@@ -1,13 +1,13 @@
 <template>
   <view class="pg">
-    <view class="hd"><text class="t">动物档案</text><text class="s">流浪猫狗信息 · 照料记录 · 健康检查</text></view>
+    <view class="hd"><text class="t">{{ $t('animals.title') }}</text><text class="s">{{ $t('animals.sub') }}</text></view>
     <view class="list">
-      <view v-if="animals.length===0" class="empty">暂无动物档案</view>
+      <view v-if="animals.length===0" class="empty">{{ $t('animals.empty') }}</view>
       <view v-for="a in animals" :key="a.id" class="card" @click="openDetail(a)">
         <text class="ci">{{ animalIcon(a.species) }}</text>
         <view class="cb">
           <text class="cn">{{ a.name || a.species }}</text>
-          <text class="cs">{{ a.color }} {{ a.size }} · {{ a.status === 'active' ? '需照料' : a.status }}</text>
+          <text class="cs">{{ a.color }} {{ a.size }} · {{ a.status === 'active' ? $t('animals.needsCare') : a.status }}</text>
           <text class="cl">{{ a.location }}</text>
         </view>
         <text class="ca">→</text>
@@ -16,91 +16,94 @@
     <view class="fab" @click="showForm=!showForm">{{ showForm ? '✕' : '＋' }}</view>
 
     <view v-if="showForm" class="modalmask" @click="showForm=false"><view class="modal" @click.stop>
-      <text class="mt">登记动物</text>
-      <input class="mi" :value="form.species" @input="form.species=uniInputValue($event)" placeholder="物种 * (猫/狗/其他)" />
-      <input class="mi" :value="form.name" @input="form.name=uniInputValue($event)" placeholder="名字 (选填)" />
-      <input class="mi" :value="form.color" @input="form.color=uniInputValue($event)" placeholder="颜色" />
-      <input class="mi" :value="form.size" @input="form.size=uniInputValue($event)" placeholder="体型 (小/中/大)" />
-      <input class="mi" :value="form.features" @input="form.features=uniInputValue($event)" placeholder="特征 (花纹/项圈/伤情)" />
-      <input class="mi" :value="form.location" @input="form.location=uniInputValue($event)" placeholder="发现地点" />
-      <view class="mb"><view class="btn" @click="create">提交</view></view>
+      <text class="mt">{{ $t('animals.addTitle') }}</text>
+      <input class="mi" :value="form.species" @input="form.species=uniInputValue($event)" :placeholder="$t('animals.phSpecies')" />
+      <input class="mi" :value="form.name" @input="form.name=uniInputValue($event)" :placeholder="$t('animals.phName')" />
+      <input class="mi" :value="form.color" @input="form.color=uniInputValue($event)" :placeholder="$t('animals.phColor')" />
+      <input class="mi" :value="form.size" @input="form.size=uniInputValue($event)" :placeholder="$t('animals.phSize')" />
+      <input class="mi" :value="form.features" @input="form.features=uniInputValue($event)" :placeholder="$t('animals.phFeatures')" />
+      <input class="mi" :value="form.location" @input="form.location=uniInputValue($event)" :placeholder="$t('animals.phLocation')" />
+      <view class="mb"><view class="btn" @click="create">{{ $t('animals.submit') }}</view></view>
     </view></view>
 
     <view v-if="detail" class="modalmask" @click="detail=null"><view class="modal detail" @click.stop>
       <text class="mt">{{ detailIcon }} {{ detail.name || detail.species }}</text>
       <text class="ds">{{ detail.color }} {{ detail.size }} · {{ detail.features }}</text>
       <text class="ds" style="margin-bottom:16px">{{ detail.location }}</text>
-      <text class="mt" style="font-size:24rpx;margin-top:12px">照料记录</text>
+      <text class="mt" style="font-size:24rpx;margin-top:12px">{{ $t('animals.careRecords') }}</text>
       <view v-if="detail.careRecords?.length" class="rl">
         <view v-for="r in detail.careRecords" :key="r.id" class="ri">
-          <text class="rt">{{ careLabel(r.careType) }} — {{ r.userName || '志愿者' }}</text>
+          <text class="rt">{{ careLabel(r.careType) }} — {{ r.userName || $t('animals.volunteer') }}</text>
           <text class="rd">{{ r.description }} · {{ r.createdAt?.slice(0,10) }}</text>
         </view>
       </view>
-      <view v-else class="empty" style="padding:20rpx">暂无照料记录</view>
-      <text class="mt" style="font-size:24rpx;margin-top:12px">健康检查</text>
+      <view v-else class="empty" style="padding:20rpx">{{ $t('animals.noCare') }}</view>
+      <text class="mt" style="font-size:24rpx;margin-top:12px">{{ $t('animals.healthChecks') }}</text>
       <view v-if="detail.healthRecords?.length" class="rl">
         <view v-for="r in detail.healthRecords" :key="r.id" class="ri">
-          <text class="rt">{{ r.checkType }} — {{ r.userName || '志愿者' }}</text>
+          <text class="rt">{{ r.checkType }} — {{ r.userName || $t('animals.volunteer') }}</text>
           <text class="rd">{{ r.findings }} · {{ r.createdAt?.slice(0,10) }}</text>
         </view>
       </view>
-      <view v-else class="empty" style="padding:20rpx">暂无健康记录</view>
+      <view v-else class="empty" style="padding:20rpx">{{ $t('animals.noHealth') }}</view>
       <view class="mb" style="display:flex;gap:12rpx">
-        <view class="btn" style="flex:1" @click="openCare">记录照料</view>
-        <view class="btn" style="flex:1" @click="openHealth">记录健康</view>
+        <view class="btn" style="flex:1" @click="openCare">{{ $t('animals.recordCare') }}</view>
+        <view class="btn" style="flex:1" @click="openHealth">{{ $t('animals.recordHealth') }}</view>
       </view>
     </view></view>
 
     <view v-if="logMode" class="modalmask" @click="logMode=''"><view class="modal" @click.stop>
-      <text class="mt">{{ logMode==='care'?'记录照料':'健康检查' }}</text>
-      <input v-if="logMode==='care'" class="mi" :value="logForm.careType" @input="logForm.careType=uniInputValue($event)" placeholder="类型 (feeding/check/other)" />
-      <input v-if="logMode==='health'" class="mi" :value="logForm.checkType" @input="logForm.checkType=uniInputValue($event)" placeholder="检查类型" />
-      <input class="mi" :value="logForm.description" @input="logForm.description=uniInputValue($event)" placeholder="描述" />
-      <input v-if="logMode==='health'" class="mi" :value="logForm.vetName" @input="logForm.vetName=uniInputValue($event)" placeholder="兽医姓名 (选填)" />
-      <view class="mb"><view class="btn" @click="submitLog">提交</view></view>
+      <text class="mt">{{ logMode==='care' ? $t('animals.recordCare') : $t('animals.healthChecks') }}</text>
+      <input v-if="logMode==='care'" class="mi" :value="logForm.careType" @input="logForm.careType=uniInputValue($event)" :placeholder="$t('animals.phCareType')" />
+      <input v-if="logMode==='health'" class="mi" :value="logForm.checkType" @input="logForm.checkType=uniInputValue($event)" :placeholder="$t('animals.phCheckType')" />
+      <input class="mi" :value="logForm.description" @input="logForm.description=uniInputValue($event)" :placeholder="$t('animals.phDesc')" />
+      <input v-if="logMode==='health'" class="mi" :value="logForm.vetName" @input="logForm.vetName=uniInputValue($event)" :placeholder="$t('animals.phVet')" />
+      <view class="mb"><view class="btn" @click="submitLog">{{ $t('animals.submit') }}</view></view>
     </view></view>
   </view>
 </template>
 
 <script setup lang="ts">
 import { uniInputValue } from '@/types/uni-events'
-import { ref,onMounted } from 'vue';import { useUserStore } from '@/stores/user';import { request, ApiBusinessError } from '@/api/index'
+import { ref,onMounted } from 'vue';import { useI18n } from 'vue-i18n';import { useLocalizedNavTitle } from '@/utils/nav-title-locale';import { useUserStore } from '@/stores/user';import { request, ApiBusinessError } from '@/api/index'
+const { t } = useI18n()
+useLocalizedNavTitle('nav.animals')
 const s=useUserStore()
 const animals=ref<any[]>([]),form=ref({species:'',name:'',color:'',size:'',features:'',location:''})
 const showForm=ref(false),detail=ref<any>(null),logMode=ref('')
 const logForm=ref({careType:'',checkType:'',description:'',vetName:''}),detailIcon=ref('')
 onMounted(()=>load())
 async function load(){try{animals.value=await request({url:'/animals'})}catch{}}
-function animalIcon(s:string){return s==='猫'?'🐱':s==='狗'?'🐕':'🐾'}
-function careLabel(t:string){return t==='feeding'?'🍽️ 喂食':t==='check'?'👀 查看':t==='rescue'?'🚑 救助':t||'照料'}
+function animalIcon(v:string){const s=(v||'').toLowerCase();return (s==='\u732b'||s==='cat')?'🐱':(s==='\u72d7'||s==='dog')?'🐕':'🐾'}
+const CARE_KEYS:Record<string,string>={feeding:'animals.care.feeding',check:'animals.care.check',rescue:'animals.care.rescue'}
+function careLabel(v:string){const key=CARE_KEYS[v];return key?t(key):(v||t('animals.care.fallback'))}
 async function create(){
-  if(!form.value.species){uni.showToast({title:'请填写物种',icon:'none'});return}
+  if(!form.value.species){uni.showToast({title:t('animals.toastSpeciesRequired'),icon:'none'});return}
   try {
     // ★ 安全收敛：建档人由服务端从令牌派生 ⇒ 不再发送 createdBy。
     await request({url:'/animals',method:'POST',data:{...form.value}})
-    uni.showToast({title:'已登记',icon:'success'});showForm.value=false
+    uni.showToast({title:t('animals.toastCreated'),icon:'success'});showForm.value=false
     form.value={species:'',name:'',color:'',size:'',features:'',location:''};load()
   } catch (e:any) {
     // ★ P1-1：request() 现已抛错 ⇒ 失败必须有反馈，禁止「假成功」
-    uni.showToast({ title: e instanceof ApiBusinessError ? e.message : '登记失败，请重试', icon:'none' })
+    uni.showToast({ title: e instanceof ApiBusinessError ? e.message : t('animals.toastCreateFailed'), icon:'none' })
   }
 }
 async function openDetail(a:any){try{detail.value=await request({url:`/animals/${a.id}`});detailIcon.value=animalIcon(detail.value.species)}catch{}}
 function openCare(){logMode.value='care';logForm.value={careType:'',checkType:'',description:'',vetName:''}}
 function openHealth(){logMode.value='health';logForm.value={careType:'',checkType:'',description:'',vetName:''}}
 async function submitLog(){
-  if(!logForm.value.description){uni.showToast({title:'请填写描述',icon:'none'});return}
+  if(!logForm.value.description){uni.showToast({title:t('animals.toastDescRequired'),icon:'none'});return}
   const d=detail.value;if(!d)return
   try {
     // ★ 安全收敛：记录人由服务端从令牌派生 ⇒ 不再发送 userId/userName。
     if(logMode.value==='care')await request({url:`/animals/${d.id}/care`,method:'POST',data:{careType:logForm.value.careType,description:logForm.value.description}})
     else await request({url:`/animals/${d.id}/health`,method:'POST',data:{checkType:logForm.value.checkType,findings:logForm.value.description,vetName:logForm.value.vetName}})
-    uni.showToast({title:'已记录',icon:'success'});logMode.value=''
+    uni.showToast({title:t('animals.toastLogged'),icon:'success'});logMode.value=''
     try{detail.value=await request({url:`/animals/${d.id}`});detailIcon.value=animalIcon(detail.value.species)}catch{}
   } catch (e:any) {
     // ★ P1-1：request() 现已抛错 ⇒ 失败必须有反馈，禁止「假成功」
-    uni.showToast({ title: e instanceof ApiBusinessError ? e.message : '记录失败，请重试', icon:'none' })
+    uni.showToast({ title: e instanceof ApiBusinessError ? e.message : t('animals.toastLogFailed'), icon:'none' })
   }
 }
 </script>
